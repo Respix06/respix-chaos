@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RESPIX // ENTROPIE</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Couche de rendu procédural 60fps (fractales, glitch, particules, audio FFT) -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Scène anarchique reconstruite aléatoirement à chaque clic -->
+  <main id="chaos-stage" aria-live="polite"></main>
+
+  <!-- Couche de surimpression optique (scanlines, aberration, bruit) -->
+  <div id="fx-overlay" aria-hidden="true"></div>
+
+  <!-- Bouton central permanent (toujours cliquable) -->
+  <div id="core-anchor">
+    <button id="chaos-core-btn" type="button" aria-label="Muter l'interface">
+      <span class="btn-label">INITIALISER</span>
+      <span class="btn-sub">CLIC 0 // AUDIO + CHAOS</span>
+    </button>
+  </div>
+
+  <!-- Télémétrie minimale (compteur + état audio/pool) -->
+  <aside id="hud-telemetry" aria-hidden="true">
+    <span id="hud-clicks">ÉTAT #0</span>
+    <span id="hud-pool">MÉDIAS: 1</span>
+    <span id="hud-keys">[ESPACE: MUTER | M: SON | DBL-CLIC: FRAGMENTER]</span>
+  </aside>
+
+  <!-- Piste audio persistante (lancée au 1er clic, jamais interrompue) -->
+  <audio id="bg-music" src="./assets/music.mp3" loop preload="auto"></audio>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
