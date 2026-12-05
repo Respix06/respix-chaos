@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RESPIX // BRUME & ARBORESCENCE</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Rendu principal basse résolution PS2 / Project Zero (tramage, brume, racines, arborescence) -->
+  <canvas id="world-canvas" aria-hidden="true"></canvas>
+
+  <!-- Couche de surimpression CRT / grésillement / vignettage nocturne -->
+  <div id="crt-grain" aria-hidden="true"></div>
+  <div id="vignette-veil" aria-hidden="true"></div>
+
+  <!-- Indices murmures révélés au passage de la souris dans la brume -->
+  <div id="whisper-layer" aria-live="polite"></div>
+
+  <!-- Arborescence finale du 3e clic contenant le texte personnel -->
+  <section id="final-arborescence" class="hidden" aria-label="Arborescence finale">
+    <div id="tree-text-container"></div>
+  </section>
+
+  <!-- Contrôle central des 3 étapes -->
+  <div id="stage-control">
+    <button id="advance-btn" type="button">
+      <span class="btn-step">ÉTAPE 0 / 3</span>
+      <span class="btn-title">ENTRER DANS LA BRUME</span>
+    </button>
+  </div>
+
+  <!-- Repère discret en bas d'écran -->
+  <footer id="subtle-hud" aria-hidden="true">
+    <span id="hud-state">SIGNAL : SILENCE</span>
+    <span id="hud-hint">DÉPLACEZ LE CURSEUR DANS L'OMBRE POUR SONDER LA BRUME</span>
+  </footer>
+
+  <!-- Pistes audio locales -->
+  <audio id="audio-joji" src="./assets/joji-gimme-love.mp3" loop preload="auto"></audio>
+  <audio id="audio-pz" src="./assets/project-zero-ambient.mp3" loop preload="auto"></audio>
+  <audio id="audio-click" src="./assets/click-horror.mp3" preload="auto"></audio>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
