@@ -7,7 +7,11 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <canvas id="world-canvas" aria-hidden="true"></canvas>
+  <!-- Couche 1 : Fusion photographique WebGL, brume FBM, étalonnage rouge sombre & tramage Bayer PS1/PS2 -->
+  <canvas id="gl-canvas" aria-hidden="true"></canvas>
+
+  <!-- Couche 2 : Ronces rampantes, pluie, pétales, viseur Camera Obscura & arbre final (même grille pixel) -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <div id="crt-scanlines" aria-hidden="true"></div>
   <div id="vignette-veil" aria-hidden="true"></div>
@@ -26,8 +30,8 @@
   </div>
 
   <footer id="subtle-hud" aria-hidden="true">
-    <span id="hud-state">ONDE : HORS PORTÉE</span>
-    <span id="hud-hint">SONDEZ LA BRUME DU CURSEUR</span>
+    <span id="hud-state">03:47 // FRÉQUENCE SILENCIEUSE</span>
+    <span id="hud-hint">SONDEZ LA BRUME DU CURSEUR · [M] SON</span>
   </footer>
 
   <audio id="audio-joji" src="./assets/joji-gimme-love.mp3" loop preload="auto"></audio>
