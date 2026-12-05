@@ -2,60 +2,313 @@
   'use strict';
 
   /* =========================================================================
-     1. TON TEXTE PERSONNEL UNIQUEMENT (ORTHOGRAPHE CORRIGÉE, ZÉRO AJOUT)
+     1. TON TEXTE PERSONNEL CORRIGÉ (CŒUR DE LA CONVERGENCE FINALE)
      ========================================================================= */
-  const PERSONAL_VERSES = [
-    {
-      text: "S'il te plaît, allons dormir pour une fois, ne me réveille pas, ce n'est plus possible,",
-      x: 4, y: 10
-    },
-    {
-      text: "il faut que je puisse fredonner plutôt que marmonner, rythmer le désordre à défaut de cultiver le chaos,",
-      x: 56, y: 14
-    },
-    {
-      text: "j'apprends à comprendre l'amour de soi un peu plus chaque jour,",
-      x: 8, y: 44
-    },
-    {
-      text: "joins l'accord, sans les mouvements et les battements de ton instrument, il manquera toujours quelque chose,",
-      x: 54, y: 46
-    },
-    {
-      text: "les sensations et les émotions se relient, alors simplement chantons ensemble pour une fois.",
-      x: 24, y: 74
-    }
+  const PERSONAL_TEXT_LINES = [
+    "« S'il te plaît, allons dormir pour une fois, ne me réveille pas, ce n'est plus possible,",
+    "il faut que je puisse fredonner plutôt que marmonner, rythmer le désordre à défaut de cultiver le chaos,",
+    "j'apprends à comprendre l'amour de soi un peu plus chaque jour,",
+    "joins l'accord, sans les mouvements et les battements de ton instrument, il manquera toujours quelque chose,",
+    "les sensations et les émotions se relient, alors simplement chantons ensemble pour une fois. »"
   ];
 
-  // Brefs échos tirés exclusivement de ton texte, dissimulés dans la brume (étapes 1 & 2)
-  const STAGE_ECHOES = {
-    1: [
-      { nx: 0.24, ny: 0.36, text: "allons dormir pour une fois" },
-      { nx: 0.74, ny: 0.34, text: "ne me réveille pas" },
-      { nx: 0.32, ny: 0.68, text: "rythmer le désordre" }
-    ],
-    2: [
-      { nx: 0.25, ny: 0.32, text: "l'amour de soi un peu plus chaque jour" },
-      { nx: 0.74, ny: 0.38, text: "il manquera toujours quelque chose" },
-      { nx: 0.50, ny: 0.70, text: "chantons ensemble pour une fois" }
-    ]
+  /* =========================================================================
+     2. ARBORESCENCE NARRATIVE : 3 UNIVERS + 6 ZONES PROFONDES + CONVERGENCE
+        biome : 0 = Seuil / Eau noire, 1 = Ville Éteinte, 2 = Forêt Noyée,
+                3 = Campagne Brisée, 4 = Abîme Intérieur (Convergence)
+     ========================================================================= */
+  const STORY_NODES = {
+    threshold: {
+      index: '00',
+      name: 'LE SEUIL D’EAU NOIRE',
+      biome: 0,
+      sub: 0,
+      depth: 0.15,
+      brambleTarget: 0.16,
+      girlZ: 12.2,
+      ghostDensity: 0.35,
+      radioCutoff: 1960,
+      thought: "Sous la pluie froide, l'eau garde l'empreinte d'une silhouette trop lointaine pour être nommée. Trois routes s'effacent déjà dans le brouillard.",
+      whispers: [
+        { nx: 0.24, ny: 0.42, text: "Quelqu'un reste immobile dans le noir, juste hors du faisceau." },
+        { nx: 0.74, ny: 0.40, text: "Même en avançant, la distance qui nous sépare ne cède jamais." }
+      ],
+      choices: [
+        { label: "Longer la ville éteinte", next: 'town_street' },
+        { label: "Entrer dans la forêt noyée", next: 'forest_woods' },
+        { label: "Suivre la campagne brisée", next: 'country_road' }
+      ]
+    },
+
+    /* ---------------- BRANCHE A : LA VILLE ÉTEINTE (Silent Hill 2 / Mr. Robot) ---------------- */
+    town_street: {
+      index: 'A1',
+      name: 'LA VILLE ÉTEINTE // RUE NORD',
+      biome: 1,
+      sub: 0,
+      depth: 1.0,
+      brambleTarget: 0.38,
+      girlZ: 9.8,
+      ghostDensity: 0.72,
+      radioCutoff: 1840,
+      thought: "Le bitume détrempé reflète un lampadaire mourant. Des ombres se tiennent contre les façades, puis disparaissent dès qu'on les fixe.",
+      whispers: [
+        { nx: 0.20, ny: 0.46, text: "Une silhouette figée contre le béton humide se dissout sous la lumière." },
+        { nx: 0.78, ny: 0.38, text: "La portière d'une voiture abandonnée bat doucement dans l'air mort." },
+        { nx: 0.50, ny: 0.48, text: "Au bout de l'avenue, elle traverse la brume sans se retourner." }
+      ],
+      choices: [
+        { label: "Passer le grillage vers le muret du lac", next: 'town_overlook' },
+        { label: "S'enfoncer dans la cour de béton", next: 'town_courtyard' },
+        { label: "Couper par les arbres à l'est", next: 'forest_woods' }
+      ]
+    },
+
+    town_overlook: {
+      index: 'A2',
+      name: 'LE MURET DU LAC // TOLUCA',
+      biome: 1,
+      sub: 1,
+      depth: 2.0,
+      brambleTarget: 0.64,
+      girlZ: 7.4,
+      ghostDensity: 0.85,
+      radioCutoff: 1680,
+      thought: "La rue s'arrête contre un parapet rongé par l'humidité. L'eau avale la ville, et les ronces commencent à grimper sur tes propres pas.",
+      whispers: [
+        { nx: 0.26, ny: 0.44, text: "Deux formes sombres regardent l'horizon immobile depuis le muret." },
+        { nx: 0.72, ny: 0.46, text: "Elle est plus proche maintenant, mais la brume mange son visage." }
+      ],
+      choices: [
+        { label: "Avancer vers elle malgré les ronces", next: 'deep_reach', style: 'deep-reach' },
+        { label: "Suivre la berge vers la forêt noyée", next: 'forest_shrine' },
+        { label: "Revenir sur la route de campagne", next: 'country_pylons' }
+      ]
+    },
+
+    town_courtyard: {
+      index: 'A3',
+      name: 'LA COUR FERMÉE // ISOLEMENT',
+      biome: 1,
+      sub: 2,
+      depth: 2.1,
+      brambleTarget: 0.72,
+      girlZ: 7.1,
+      ghostDensity: 0.96,
+      radioCutoff: 1580,
+      thought: "Des fenêtres noires observent en silence. Plus l'intérieur se resserre, plus le souvenir de sa voix résonne comme une vieille radio au fond d'une pièce vide.",
+      whispers: [
+        { nx: 0.22, ny: 0.34, text: "Quelqu'un se tient derrière la vitre du premier étage, immobile." },
+        { nx: 0.76, ny: 0.50, text: "Les murs suintent une ombre rougeâtre que la pluie ne lave plus." }
+      ],
+      choices: [
+        { label: "Laisser les ronces refermer la cour", next: 'deep_reach', style: 'deep-reach' },
+        { label: "Forcer le passage vers le muret", next: 'town_overlook' },
+        { label: "Fuir vers la maison isolée", next: 'country_house' }
+      ]
+    },
+
+    /* ---------------- BRANCHE B : LA FORÊT NOYÉE (Project Zero 2 / OTGW / Hannibal) ---------------- */
+    forest_woods: {
+      index: 'B1',
+      name: 'LA FORÊT NOYÉE // LISIÈRE',
+      biome: 2,
+      sub: 0,
+      depth: 1.0,
+      brambleTarget: 0.42,
+      girlZ: 9.6,
+      ghostDensity: 0.78,
+      radioCutoff: 1760,
+      thought: "Les troncs noirs penchent au-dessus de l'eau stagnante. Entre deux arbres, des formes pâles glissent sans bruit dès que ton regard s'y pose.",
+      whispers: [
+        { nx: 0.22, ny: 0.40, text: "Une silhouette drapée s'efface derrière un cèdre humide." },
+        { nx: 0.78, ny: 0.42, text: "Des bois de cerf sombres se découpent un instant dans le brouillard." },
+        { nx: 0.50, ny: 0.48, text: "Sa robe pâle flotte au fond de la clairière glaciale." }
+      ],
+      choices: [
+        { label: "Approcher de la fontaine enfouie", next: 'forest_shrine' },
+        { label: "Descendre vers le gouffre des racines", next: 'forest_roots' },
+        { label: "Rejoindre les poteaux dans le champ", next: 'country_road' }
+      ]
+    },
+
+    forest_shrine: {
+      index: 'B2',
+      name: 'LA FONTAINE ENFOUIE // ROSEWATER',
+      biome: 2,
+      sub: 1,
+      depth: 2.0,
+      brambleTarget: 0.66,
+      girlZ: 7.2,
+      ghostDensity: 0.88,
+      radioCutoff: 1640,
+      thought: "La pierre couverte de mousse retient une eau morte où dérivent des pétales sombres. Elle semble t'attendre là, toujours de dos, juste au-delà du cercle de lumière.",
+      whispers: [
+        { nx: 0.28, ny: 0.52, text: "Une ombre agenouillée disparaît dès que le faisceau effleure la pierre." },
+        { nx: 0.70, ny: 0.42, text: "À quelques pas seulement, et pourtant hors du monde." }
+      ],
+      choices: [
+        { label: "Tendre la main vers la clairière", next: 'deep_reach', style: 'deep-reach' },
+        { label: "Glisser sous les racines profondes", next: 'forest_roots' },
+        { label: "Remonter vers le muret de la ville", next: 'town_overlook' }
+      ]
+    },
+
+    forest_roots: {
+      index: 'B3',
+      name: 'LE GOUFFRE DES RACINES // EDELWOOD',
+      biome: 2,
+      sub: 2,
+      depth: 2.2,
+      brambleTarget: 0.78,
+      girlZ: 6.9,
+      ghostDensity: 1.0,
+      radioCutoff: 1520,
+      thought: "Les ronces ne viennent plus du dehors : elles poussent depuis la poitrine, lourdes et lentes, comme un sommeil glacé dont on n'essaie même plus de sortir.",
+      whispers: [
+        { nx: 0.24, ny: 0.36, text: "Les branches murmurent le poids de tout ce qu'on n'a pas su retenir." },
+        { nx: 0.76, ny: 0.52, text: "Plus l'ombre s'épaissit, plus sa silhouette brille faiblement au loin." }
+      ],
+      choices: [
+        { label: "Sombrer au plus profond de soi", next: 'deep_reach', style: 'deep-reach' },
+        { label: "Chercher la fenêtre dans la campagne", next: 'country_house' },
+        { label: "Regagner la cour de la ville", next: 'town_courtyard' }
+      ]
+    },
+
+    /* ---------------- BRANCHE C : LA CAMPAGNE BRISÉE (Life is Strange / Rural PS2) ---------------- */
+    country_road: {
+      index: 'C1',
+      name: 'LA CAMPAGNE BRISÉE // DÉPARTEMENTALE',
+      biome: 3,
+      sub: 0,
+      depth: 1.0,
+      brambleTarget: 0.36,
+      girlZ: 10.0,
+      ghostDensity: 0.68,
+      radioCutoff: 1880,
+      thought: "Une route inondée coupe les champs morts. Les poteaux en bois penchent sous la pluie, et des silhouettes immobiles veillent derrière les piquets de clôture.",
+      whispers: [
+        { nx: 0.20, ny: 0.48, text: "Une forme pâle traverse le champ trempé sans laisser d'empreinte." },
+        { nx: 0.78, ny: 0.42, text: "Le vent fait vibrer les fils électriques comme une plainte lointaine." }
+      ],
+      choices: [
+        { label: "Marcher sous les lignes haute tension", next: 'country_pylons' },
+        { label: "Approcher de la maison à la fenêtre rouge", next: 'country_house' },
+        { label: "Quitter la route vers la ville éteinte", next: 'town_street' }
+      ]
+    },
+
+    country_pylons: {
+      index: 'C2',
+      name: 'LES LIGNES HAUTE TENSION // BRUME',
+      biome: 3,
+      sub: 1,
+      depth: 2.0,
+      brambleTarget: 0.62,
+      girlZ: 7.5,
+      ghostDensity: 0.84,
+      radioCutoff: 1690,
+      thought: "Sous le bourdonnement sourd des câbles mouillés, la route se noie dans la cendre. Elle marche quelques mètres devant, intouchable dans l'averse.",
+      whispers: [
+        { nx: 0.26, ny: 0.42, text: "Un guetteur sombre près du pylône s'évapore au passage de la lumière." },
+        { nx: 0.74, ny: 0.48, text: "Chaque pas rapproche son ombre sans jamais réduire le vide." }
+      ],
+      choices: [
+        { label: "Continuer vers elle dans l'averse", next: 'deep_reach', style: 'deep-reach' },
+        { label: "Bifurquer vers la maison isolée", next: 'country_house' },
+        { label: "Descendre vers la fontaine noyée", next: 'forest_shrine' }
+      ]
+    },
+
+    country_house: {
+      index: 'C3',
+      name: 'LA MAISON VIDE // FENÊTRE ROUGE',
+      biome: 3,
+      sub: 2,
+      depth: 2.15,
+      brambleTarget: 0.74,
+      girlZ: 7.0,
+      ghostDensity: 0.94,
+      radioCutoff: 1560,
+      thought: "Au bout du champ détrempé, une vieille façade garde une seule lueur rougeâtre derrière le verre. Les ronces s'enroulent autour de la mémoire du passé.",
+      whispers: [
+        { nx: 0.30, ny: 0.38, text: "Une ombre se détache de la fenêtre dès que tu lèves les yeux." },
+        { nx: 0.74, ny: 0.50, text: "La douleur de ne plus la revoir tient encore les murs debout." }
+      ],
+      choices: [
+        { label: "Entrer dans le silence intérieur", next: 'deep_reach', style: 'deep-reach' },
+        { label: "Revenir vers les racines de la forêt", next: 'forest_roots' },
+        { label: "Rejoindre la cour de béton", next: 'town_courtyard' }
+      ]
+    },
+
+    /* ---------------- APPROCHE ASYMPTOTIQUE & CONVERGENCE FINALE ---------------- */
+    deep_reach: {
+      index: '09',
+      name: 'À DISTANCE DE VOIX // LES RONCES',
+      biome: 4,
+      sub: 0,
+      depth: 2.75,
+      brambleTarget: 0.88,
+      girlZ: 5.2,
+      ghostDensity: 0.92,
+      radioCutoff: 1490,
+      thought: "Tu n'as jamais été aussi près d'elle — et pourtant, dès que la lumière l'effleure, son contour recule dans la brume. Les ronces achèvent de se refermer autour de toi.",
+      whispers: [
+        { nx: 0.50, ny: 0.42, text: "Si proche, et déjà effacée dès qu'on essaie de la retenir." },
+        { nx: 0.24, ny: 0.56, text: "Il n'y a plus de murs ni de routes : seulement ce qui reste en soi." }
+      ],
+      choices: [
+        { label: "Fermer les yeux // Rejoindre l'accord", next: 'final_accord', style: 'deep-reach' },
+        { label: "Refuser le sommeil et revenir au seuil", next: 'threshold' }
+      ]
+    },
+
+    final_accord: {
+      index: '∞',
+      name: 'AU PLUS PROFOND DE SOI',
+      biome: 4,
+      sub: 1,
+      depth: 3.0,
+      brambleTarget: 0.96,
+      girlZ: 5.8,
+      ghostDensity: 0.55,
+      radioCutoff: 1580,
+      isFinal: true,
+      thought: "",
+      whispers: [],
+      choices: []
+    }
   };
 
-  const STAGE_MARKS = ['·', 'I', 'II', 'III'];
-
   /* =========================================================================
-     2. DOUBLE CANVAS BASSE RÉSOLUTION RÉTRO PS1/PS2 (426x240 — 60 FPS)
+     3. INITIALISATION CANVAS RÉTRO PS1/PS2 (426x240 — 60 FPS FLUIDES)
      ========================================================================= */
   const glCanvas = document.getElementById('gl-canvas');
   const fxCanvas = document.getElementById('fx-canvas');
   const fxCtx = fxCanvas.getContext('2d');
 
-  const echoLayer = document.getElementById('echo-layer');
-  const arborescenceOverlay = document.getElementById('arborescence-overlay');
-  const verseField = document.getElementById('verse-field');
-  const triggerWrap = document.getElementById('trigger-wrap');
-  const stageTrigger = document.getElementById('stage-trigger');
-  const triggerMark = stageTrigger.querySelector('.trigger-mark');
+  const topBar = document.getElementById('top-bar');
+  const locationIndex = document.getElementById('location-index');
+  const locationName = document.getElementById('location-name');
+  const memoryCount = document.getElementById('memory-count');
+  const btnMute = document.getElementById('btn-mute');
+  const btnHideUi = document.getElementById('btn-hide-ui');
+  const btnRestoreUi = document.getElementById('btn-restore-ui');
+
+  const entryScreen = document.getElementById('entry-screen');
+  const enterBtn = document.getElementById('enter-btn');
+  const whisperLayer = document.getElementById('whisper-layer');
+  const narrativeDock = document.getElementById('narrative-dock');
+  const sceneThought = document.getElementById('scene-thought');
+  const choiceList = document.getElementById('choice-list');
+
+  const finalSanctuary = document.getElementById('final-sanctuary');
+  const finalTextFlow = document.getElementById('final-text-flow');
+  const finalActions = document.getElementById('final-actions');
+  const btnOtherPath = document.getElementById('btn-other-path');
+  const btnStay = document.getElementById('btn-stay');
 
   const audioJoji = document.getElementById('audio-joji');
   const audioPz = document.getElementById('audio-pz');
@@ -70,31 +323,43 @@
   fxCtx.imageSmoothingEnabled = false;
 
   const state = {
-    stage: 0,
-    stageSmooth: 0,
-    stageProgress: 0,
+    started: false,
+    uiHidden: false,
+    currentId: 'threshold',
+    visited: new Set(['threshold']),
+    // Transitions fluides entre mondes (blend 0->1 entre biome précédent et nouveau)
+    prevBiome: 0,
+    prevSub: 0,
+    currBiome: 0,
+    currSub: 0,
+    biomeMix: 1.0,
+    depthSmooth: 0.15,
+    girlZSmooth: 12.2,
+    ghostSmooth: 0.35,
+    brambleSmooth: 0.16,
     creepTimer: 0,
-    treeGrowth: 0,
-    shutterPulse: 0,
+    transitionPulse: 0,
+    // Souris & exploration
     mouseX: 0.5,
     mouseY: 0.5,
     smoothMouseX: 0.5,
     smoothMouseY: 0.5,
     mouseSpeed: 0,
-    nearestEchoDist: 1,
-    hoveredVerse: -1,
-    echoes: [],
+    nearestWhisperDist: 1,
+    activeWhispers: [],
+    finalTimers: [],
+    // Particules & ronces
     rainDrops: [],
     petals: [],
+    ashSpecks: [],
     ripples: [],
     brambles: [],
-    treeBranches: [],
     // WebGL
     gl: null,
     program: null,
     uniforms: {},
     fallback2d: null,
-    // Audio
+    // Audio continu
     audioReady: false,
     muted: false,
     audioCtx: null,
@@ -103,6 +368,7 @@
     freqData: null,
     bassEnergy: 0,
     radioLpFilter: null,
+    targetRadioCutoff: 1960,
     mouseOsc: null,
     mouseFilter: null,
     mouseGain: null,
@@ -111,8 +377,8 @@
   };
 
   /* =========================================================================
-     3. MOTEUR 3D WEBGL (RAYMARCHING VOLUMÉTRIQUE : FORÊT NOIRE, EAU MIROIR,
-        FONTAINE DE PIERRE, SILHOUETTE FÉMININE DANS LA BRUME & TRAMAGE BAYER)
+     4. MOTEUR WEBGL 3D : 5 BIOMES TEXTURÉS, FANTÔMES PÉRIPHÉRIQUES & LA FILLE
+        (VILLE ÉTEINTE, FORÊT NOYÉE, CAMPAGNE BRISÉE, SEUIL & ABÎME)
      ========================================================================= */
   const VERT_SRC = `
     attribute vec2 aPos;
@@ -135,10 +401,17 @@
     uniform vec2 uRes;
     uniform vec2 uMouse;
     uniform float uTime;
-    uniform float uStage;
+    uniform float uAspect;
+    uniform float uBiomeA;
+    uniform float uSubA;
+    uniform float uBiomeB;
+    uniform float uSubB;
+    uniform float uMix;
+    uniform float uDepth;
+    uniform float uGirlZ;
+    uniform float uGhostAmt;
     uniform float uBass;
     uniform float uPulse;
-    uniform float uAspect;
 
     float hash12(vec2 p) {
       vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -152,11 +425,22 @@
       return fract((p3.x + p3.y) * p3.z);
     }
 
+    float noise2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+        mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+
     float noise3(vec3 p) {
       vec3 i = floor(p);
       vec3 f = fract(p);
       f = f * f * (3.0 - 2.0 * f);
-      float n000 = hash13(i + vec3(0.0, 0.0, 0.0));
+      float n000 = hash13(i);
       float n100 = hash13(i + vec3(1.0, 0.0, 0.0));
       float n010 = hash13(i + vec3(0.0, 1.0, 0.0));
       float n110 = hash13(i + vec3(1.0, 1.0, 0.0));
@@ -168,17 +452,15 @@
       float nx10 = mix(n010, n110, f.x);
       float nx01 = mix(n001, n101, f.x);
       float nx11 = mix(n011, n111, f.x);
-      float nxy0 = mix(nx00, nx10, f.y);
-      float nxy1 = mix(nx01, nx11, f.y);
-      return mix(nxy0, nxy1, f.z);
+      return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
     }
 
-    float fbmMist(vec3 p) {
+    float fbm3(vec3 p) {
       float v = 0.0;
       float a = 0.55;
       for (int i = 0; i < 3; i++) {
         v += a * noise3(p);
-        p = p * 2.04 + vec3(0.18, -0.09, 0.14);
+        p = p * 2.05 + vec3(0.17, -0.08, 0.13);
         a *= 0.48;
       }
       return v;
@@ -189,6 +471,11 @@
       return mix(b, a, h) - k * h * (1.0 - h);
     }
 
+    float sdBox(vec3 p, vec3 b) {
+      vec3 q = abs(p) - b;
+      return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+    }
+
     float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
       vec3 pa = p - a;
       vec3 ba = b - a;
@@ -196,7 +483,6 @@
       return length(pa - ba * h) - r;
     }
 
-    // Tramage Bayer 4x4 sans tableau (WebGL1)
     float bayer4x4(vec2 pix) {
       vec2 p2 = mod(floor(pix), 2.0);
       vec2 p4 = mod(floor(pix * 0.5), 2.0);
@@ -205,31 +491,25 @@
       return (b2 * 4.0 + b4) / 16.0 - 0.5;
     }
 
-    // Silhouette féminine lointaine (vague, drapée, à contre-jour dans la clairière)
-    float sdDistantFigure(vec3 p) {
-      vec3 center = vec3(0.32, 0.0, 9.6);
+    // --- LA FILLE : toujours présente, fuyant imperceptiblement dès qu'on l'éclaire ---
+    float sdGirl(vec3 p, float elusivePush) {
+      vec3 center = vec3(0.24 + sin(uTime * 0.28) * 0.12, 0.0, uGirlZ + elusivePush);
       vec3 q = p - center;
-      float bound = length(q - vec3(0.0, 0.95, 0.0)) - 1.55;
+      float bound = length(q - vec3(0.0, 0.92, 0.0)) - 1.55;
       if (bound > 0.35) return bound;
 
-      // Léger balancement de la robe dans la brume nocturne
-      float sway = sin(uTime * 0.7 + q.y * 2.1) * 0.035 * (1.0 - smoothstep(0.0, 1.15, q.y));
+      float sway = sin(uTime * 0.72 + q.y * 2.0) * 0.032 * (1.0 - smoothstep(0.0, 1.1, q.y));
       q.x -= sway;
 
-      // Robe / manteau long évasé vers la brume
       float yNorm = clamp(q.y / 1.12, 0.0, 1.0);
-      float skirtR = mix(0.34, 0.135, yNorm) + 0.018 * sin(atan(q.z, q.x) * 5.0 + uTime * 0.45);
+      float skirtR = mix(0.32, 0.13, yNorm) + 0.016 * sin(atan(q.z, q.x) * 5.0 + uTime * 0.4);
       float dSkirt = max(length(q.xz) - skirtR, abs(q.y - 0.56) - 0.56);
-
-      // Buste, épaules et bras baissés
-      float dTorso = sdCapsule(q, vec3(0.0, 0.98, 0.0), vec3(0.0, 1.44, 0.0), 0.13);
-      float dShoulders = sdCapsule(q, vec3(-0.19, 1.40, 0.0), vec3(0.19, 1.40, 0.0), 0.082);
-      float dArmL = sdCapsule(q, vec3(-0.21, 1.38, 0.0), vec3(-0.25, 0.90, 0.03), 0.048);
-      float dArmR = sdCapsule(q, vec3(0.21, 1.38, 0.0), vec3(0.25, 0.90, 0.03), 0.048);
-
-      // Cou, tête et chevelure sombre tombante
-      float dHead = length(q - vec3(0.0, 1.65, 0.0)) - 0.125;
-      float dHair = sdCapsule(q, vec3(0.0, 1.64, 0.04), vec3(0.0, 1.30, 0.10), 0.125);
+      float dTorso = sdCapsule(q, vec3(0.0, 0.98, 0.0), vec3(0.0, 1.44, 0.0), 0.125);
+      float dShoulders = sdCapsule(q, vec3(-0.18, 1.39, 0.0), vec3(0.18, 1.39, 0.0), 0.078);
+      float dArmL = sdCapsule(q, vec3(-0.20, 1.36, 0.0), vec3(-0.23, 0.88, 0.03), 0.044);
+      float dArmR = sdCapsule(q, vec3(0.20, 1.36, 0.0), vec3(0.23, 0.88, 0.03), 0.044);
+      float dHead = length(q - vec3(0.0, 1.64, 0.0)) - 0.12;
+      float dHair = sdCapsule(q, vec3(0.0, 1.62, 0.04), vec3(0.0, 1.24, 0.11), 0.122);
 
       float d = smin(dSkirt, dTorso, 0.07);
       d = smin(d, dShoulders, 0.06);
@@ -240,123 +520,328 @@
       return d;
     }
 
-    // Bassin de fontaine en pierre usée émergeant de l'eau sombre (écho Silent Hill 2)
-    float sdRuinedFountain(vec3 p) {
-      vec3 q = p - vec3(-2.15, 0.0, 6.2);
-      float bound = length(q - vec3(0.0, 0.65, 0.0)) - 1.9;
+    // --- SILHOUETTES FANTÔMES PÉRIPHÉRIQUES (s'effacent si le faisceau les fixe) ---
+    float sdSingleGhost(vec3 p, vec3 pos, float heightScale, float twitch) {
+      vec3 q = p - pos;
+      float bound = length(q - vec3(0.0, 0.95 * heightScale, 0.0)) - 1.35 * heightScale;
       if (bound > 0.4) return bound;
 
-      float rim = max(abs(length(q.xz) - 1.05) - 0.11, abs(q.y - 0.24) - 0.24);
-      float col = sdCapsule(q, vec3(0.0, 0.0, 0.0), vec3(0.0, 1.38, 0.0), 0.16 - 0.04 * clamp(q.y, 0.0, 1.0));
-      float bowl = max(length(q.xz) - 0.48, abs(q.y - 0.88) - 0.08);
-      return min(rim, smin(col, bowl, 0.09));
+      q.x += sin(q.y * 4.0 + uTime * 2.5 + twitch) * 0.03;
+      float body = sdCapsule(q, vec3(0.0, 0.05, 0.0), vec3(0.0, 1.48 * heightScale, 0.0), 0.15);
+      float shoulders = sdCapsule(q, vec3(-0.23, 1.35 * heightScale, 0.0), vec3(0.23, 1.35 * heightScale, 0.0), 0.08);
+      float head = length(q - vec3(0.0, 1.68 * heightScale, 0.0)) - 0.13;
+      return smin(smin(body, shoulders, 0.08), head, 0.06);
     }
 
-    // Forêt nocturne tordue, racines noyées & voûte de branches (Project Zero / Edelwood)
-    float sdTwistedForest(vec3 p) {
-      // Corridor central dégagé pour la clairière et la silhouette
-      float clearDist = 1.95 - abs(p.x);
-      if (p.z < 12.5 && clearDist > 0.35 && p.y < 3.1) {
-        return clearDist;
+    float sdBiomePhantoms(vec3 p, float biome, float sub) {
+      if (uGhostAmt < 0.05) return 99.0;
+      float d = 99.0;
+
+      if (biome > 0.5 && biome < 1.5) {
+        // Ville : silhouette figée contre le mur gauche + ombre près du lampadaire droit
+        d = min(d, sdSingleGhost(p, vec3(-2.65, 0.0, 4.9), 1.05, 1.2));
+        d = min(d, sdSingleGhost(p, vec3(2.85, 0.0, 8.2), 1.12, 3.7));
+        if (sub > 1.5) {
+          // Cour fermée : guetteur dans l'embrasure haute
+          d = min(d, sdSingleGhost(p, vec3(-2.95, 2.05, 6.2), 0.92, 5.1));
+        }
+      } else if (biome >= 1.5 && biome < 2.5) {
+        // Forêt : grand spectre entre les cèdres + silhouette courbée près des racines
+        d = min(d, sdSingleGhost(p, vec3(-2.35, 0.0, 5.4), 1.22, 2.3));
+        d = min(d, sdSingleGhost(p, vec3(2.55, 0.0, 7.6), 1.08, 4.9));
+      } else if (biome >= 2.5 && biome < 3.5) {
+        // Campagne : guetteur immobile derrière la clôture + forme pâle dans le champ
+        d = min(d, sdSingleGhost(p, vec3(-3.1, 0.0, 5.8), 1.06, 0.8));
+        d = min(d, sdSingleGhost(p, vec3(2.9, 0.0, 7.9), 0.98, 6.1));
+      } else {
+        // Seuil / Abîme : présences très lointaines dans les marges
+        d = min(d, sdSingleGhost(p, vec3(-3.4, 0.0, 7.2), 1.15, 1.9));
+        d = min(d, sdSingleGhost(p, vec3(3.6, 0.0, 8.8), 1.12, 4.2));
       }
-
-      vec2 cellSize = vec2(3.6, 4.2);
-      vec2 cid = floor(p.xz / cellSize);
-      vec2 qxz = mod(p.xz, cellSize) - cellSize * 0.5;
-
-      float rnd1 = hash12(cid);
-      float rnd2 = hash12(cid + vec2(17.3, 9.1));
-
-      // Décalage organique pour casser toute grille régulière
-      qxz.x += (rnd1 - 0.5) * 1.45;
-      qxz.y += (rnd2 - 0.5) * 1.75;
-
-      // Torsion du tronc + inclinaison légère vers la clairière
-      float sideSign = p.x >= 0.0 ? 1.0 : -1.0;
-      qxz.x += sin(p.y * 0.62 + rnd1 * 6.28) * 0.24 + sideSign * p.y * p.y * 0.032;
-      qxz.y += cos(p.y * 0.48 + rnd2 * 6.28) * 0.20;
-
-      // Évasement en racines noueuses à la surface de l'eau
-      float ang = atan(qxz.y, qxz.x);
-      float rootFlare = 0.28 * exp(-max(p.y, 0.0) * 2.1) * (0.65 + 0.35 * sin(ang * 4.0 + rnd1 * 6.28));
-      float trunkR = (0.14 + rnd2 * 0.19) + rootFlare;
-
-      float dTrunk = length(qxz) - trunkR;
-
-      // Branches hautes arquées au-dessus de la clairière
-      float canopy = length(vec2(qxz.y, p.y - 3.95 - rnd1 * 0.9 + abs(p.x) * 0.12)) - 0.26;
-      return smin(dTrunk, canopy, 0.35) * 0.72;
+      return d;
     }
 
-    // Distance globale (x = distance, y = matériau: 1 forêt, 2 fontaine, 3 silhouette)
-    vec2 mapWorld(vec3 p) {
-      float dF = sdTwistedForest(p);
-      vec2 res = vec2(dF, 1.0);
+    // --- BIOME 0 : LE SEUIL (Eau noire, vieux pieux de ponton, fontaine lointaine) ---
+    vec2 mapThreshold(vec3 p) {
+      // Pieux en bois pourris émergeant de l'eau à gauche et à droite
+      vec2 pz = vec2(abs(p.x) - 2.4, mod(p.z, 3.6) - 1.8);
+      float post = max(length(pz) - 0.11, p.y - 1.15 - 0.25 * sin(floor(p.z / 3.6) * 3.1));
+      vec2 res = vec2(post, 2.0);
 
-      float dS = sdRuinedFountain(p);
-      if (dS < res.x) res = vec2(dS, 2.0);
+      // Rebords d'une vieille fontaine noyée à gauche
+      vec3 fq = p - vec3(-2.3, 0.0, 7.0);
+      float rim = max(abs(length(fq.xz) - 1.1) - 0.12, abs(fq.y - 0.26) - 0.26);
+      if (rim < res.x) res = vec2(rim, 4.0);
+      return res;
+    }
 
-      float dW = sdDistantFigure(p);
-      if (dW < res.x) res = vec2(dW, 3.0);
+    // --- BIOME 1 : LA VILLE ÉTEINTE (Silent Hill 2 / Mr. Robot — béton, grilles, lampadaire, voiture) ---
+    vec2 mapTown(vec3 p, float sub) {
+      vec2 res = vec2(99.0, 1.0);
+
+      if (sub < 0.5 || sub > 1.5) {
+        // Façades d'immeubles en béton sombre le long de la rue (plus resserrées dans la cour)
+        float streetHalfW = sub > 1.5 ? 3.2 : 4.1;
+        float wallX = streetHalfW - abs(p.x);
+        float zRep = mod(p.z, 3.8) - 1.9;
+        // Renfoncements de fenêtres sombres sur les façades
+        float winY = mod(p.y - 1.4, 2.4) - 1.2;
+        float winRecess = sdBox(vec3(abs(p.x) - streetHalfW, winY, zRep), vec3(0.28, 0.62, 0.65));
+        float building = max(wallX, -winRecess);
+
+        // Trottoir fissuré
+        float curb = sdBox(vec3(abs(p.x) - (streetHalfW - 0.45), p.y - 0.09, 0.0), vec3(0.65, 0.11, 40.0));
+        res = vec2(min(building, curb), 1.0);
+
+        // Lampadaire métallique isolé à droite
+        vec3 lp = p - vec3(2.95, 0.0, 5.6);
+        float pole = sdCapsule(lp, vec3(0.0, 0.0, 0.0), vec3(0.0, 4.2, 0.0), 0.06);
+        float arm  = sdCapsule(lp, vec3(0.0, 4.15, 0.0), vec3(-0.95, 4.25, 0.0), 0.045);
+        float lampD = min(pole, arm);
+        if (lampD < res.x) res = vec2(lampD, 5.0);
+
+        // Carcasse de voiture garée à gauche (rue nord) ou grille métallique (cour)
+        if (sub < 0.5) {
+          vec3 cp = p - vec3(-2.35, 0.36, 3.4);
+          float carBase = sdBox(cp, vec3(0.75, 0.34, 1.45));
+          float carTop  = sdBox(cp - vec3(0.0, 0.38, -0.08), vec3(0.62, 0.24, 0.78));
+          float carD = smin(carBase, carTop, 0.08);
+          if (carD < res.x) res = vec2(carD, 5.0);
+        } else {
+          // Cour fermée : mur du fond ouvert par une arche sombre
+          float backArch = sdBox(p - vec3(0.0, 2.2, 9.2), vec3(4.2, 3.4, 0.35));
+          float archHole = sdBox(p - vec3(0.25, 1.35, 9.2), vec3(1.45, 1.65, 0.8));
+          float archWall = max(backArch, -archHole);
+          if (archWall < res.x) res = vec2(archWall, 1.0);
+        }
+      } else {
+        // Sub 1 : Le Muret du Lac (parapet Silent Hill 2 + sapins sombres + borne)
+        float parapet = sdBox(p - vec3(0.0, 0.45, 4.4), vec3(12.0, 0.48, 0.26));
+        float gap = sdBox(p - vec3(0.25, 0.55, 4.4), vec3(1.1, 0.6, 0.6));
+        res = vec2(max(parapet, -gap), 1.0);
+
+        // Borne / panneau sombre sur le muret
+        float post = sdBox(p - vec3(-1.4, 0.68, 4.15), vec3(0.22, 0.68, 0.16));
+        if (post < res.x) res = vec2(post, 5.0);
+
+        // Piliers de quai dans l'eau au-delà du muret
+        vec2 qz = vec2(abs(p.x) - 2.6, mod(p.z, 4.2) - 2.1);
+        float piling = max(length(qz) - 0.12, p.y - 1.25);
+        if (p.z > 4.6 && piling < res.x) res = vec2(piling, 2.0);
+      }
 
       return res;
     }
 
-    vec3 calcNormal(vec3 p) {
-      vec2 e = vec2(0.015, 0.0);
+    // --- BIOME 2 : LA FORÊT NOYÉE (Project Zero 2 / Over the Garden Wall / Hannibal) ---
+    vec2 mapForest(vec3 p, float sub) {
+      float clearHalf = sub > 1.5 ? 1.55 : 2.05;
+      float dTrees = 99.0;
+
+      if (abs(p.x) > clearHalf - 0.5 || p.y > 2.6 || p.z > 12.0) {
+        vec2 cell = vec2(3.4, 3.9);
+        vec2 cid = floor(p.xz / cell);
+        vec2 qxz = mod(p.xz, cell) - cell * 0.5;
+        float r1 = hash12(cid);
+        float r2 = hash12(cid + vec2(13.7, 7.9));
+        qxz.x += (r1 - 0.5) * 1.35;
+        qxz.y += (r2 - 0.5) * 1.55;
+
+        float side = p.x >= 0.0 ? 1.0 : -1.0;
+        qxz.x += sin(p.y * 0.66 + r1 * 6.28) * 0.26 + side * p.y * p.y * 0.036;
+        qxz.y += cos(p.y * 0.52 + r2 * 6.28) * 0.22;
+
+        float ang = atan(qxz.y, qxz.x);
+        float rootFlare = (sub > 1.5 ? 0.42 : 0.28) * exp(-max(p.y, 0.0) * 1.9) * (0.65 + 0.35 * sin(ang * 4.0 + r1 * 6.28));
+        float trunkR = (0.14 + r2 * 0.20) + rootFlare;
+        float trunk = length(qxz) - trunkR;
+        float canopy = length(vec2(qxz.y, p.y - (sub > 1.5 ? 3.2 : 3.9) - r1 * 0.7 + abs(p.x) * 0.14)) - 0.28;
+        dTrees = smin(trunk, canopy, 0.36) * 0.72;
+      }
+
+      vec2 res = vec2(dTrees, 2.0);
+
+      if (sub > 0.5 && sub < 1.5) {
+        // Sub 1 : La Fontaine enfouie + torii / arche de pierre moussue
+        vec3 fq = p - vec3(-1.85, 0.0, 5.5);
+        float rim = max(abs(length(fq.xz) - 1.05) - 0.12, abs(fq.y - 0.26) - 0.26);
+        float col = sdCapsule(fq, vec3(0.0, 0.0, 0.0), vec3(0.0, 1.42, 0.0), 0.15);
+        float bowl = max(length(fq.xz) - 0.46, abs(fq.y - 0.90) - 0.09);
+        float fountD = min(rim, smin(col, bowl, 0.09));
+        if (fountD < res.x) res = vec2(fountD, 4.0);
+      } else if (sub < 0.5) {
+        // Sub 0 : Portail Torii en bois noir dans la brume (Project Zero 2)
+        vec3 tq = p - vec3(0.15, 0.0, 5.2);
+        float pL = sdCapsule(tq, vec3(-1.55, 0.0, 0.0), vec3(-1.45, 3.2, 0.0), 0.11);
+        float pR = sdCapsule(tq, vec3(1.55, 0.0, 0.0), vec3(1.45, 3.2, 0.0), 0.11);
+        float beamTop = sdBox(tq - vec3(0.0, 3.15, 0.0), vec3(2.05, 0.11, 0.14));
+        float beamMid = sdBox(tq - vec3(0.0, 2.65, 0.0), vec3(1.65, 0.07, 0.10));
+        float torii = min(min(pL, pR), min(beamTop, beamMid));
+        if (torii < res.x) res = vec2(torii, 2.0);
+      } else {
+        // Sub 2 : Racines basses arquées au-dessus de l'eau (Edelwood)
+        float rootZ = mod(p.z, 3.4) - 1.7;
+        float archRoot = length(vec2(rootZ, p.y - 0.25 - 0.55 * sin(p.x * 0.9 + floor(p.z / 3.4)))) - 0.14;
+        if (archRoot < res.x) res = vec2(archRoot, 2.0);
+      }
+
+      return res;
+    }
+
+    // --- BIOME 3 : LA CAMPAGNE BRISÉE (Poteaux électriques, clôtures, maison isolée) ---
+    vec2 mapCountry(vec3 p, float sub) {
+      vec2 res = vec2(99.0, 2.0);
+
+      // Poteaux télégraphiques penchés à droite & piquets de clôture à gauche
+      float zCell = mod(p.z, 4.6) - 2.3;
+      float zId = floor(p.z / 4.6);
+      float tilt = (hash12(vec2(zId, 4.2)) - 0.5) * 0.22;
+
+      vec3 poleP = vec3(p.x - 2.65 - p.y * tilt, p.y, zCell);
+      float pole = sdCapsule(poleP, vec3(0.0, 0.0, 0.0), vec3(0.0, 4.6, 0.0), 0.085);
+      float crossBar = sdBox(poleP - vec3(0.0, 4.15, 0.0), vec3(0.78, 0.06, 0.06));
+      float dPole = min(pole, crossBar);
+      if (dPole < res.x) res = vec2(dPole, 2.0);
+
+      // Fil électrique tombant en chaînette entre les poteaux
+      float sag = 4.10 - 0.28 * (1.0 - (zCell * zCell) / 5.29);
+      float wire1 = length(vec2(p.x - 2.05, p.y - sag)) - 0.018;
+      float wire2 = length(vec2(p.x - 3.25, p.y - sag + 0.06)) - 0.018;
+      float dWire = min(wire1, wire2);
+      if (dWire < res.x) res = vec2(dWire, 5.0);
+
+      // Clôture de bois brisée à gauche de la route
+      float fz = mod(p.z, 2.0) - 1.0;
+      float fencePost = sdCapsule(vec3(p.x + 2.45, p.y, fz), vec3(0.0, 0.0, 0.0), vec3(0.06, 0.95, 0.0), 0.055);
+      float fenceRail = sdBox(vec3(p.x + 2.45, p.y - 0.65, 0.0), vec3(0.04, 0.04, 40.0));
+      float dFence = min(fencePost, fenceRail);
+      if (dFence < res.x) res = vec2(dFence, 2.0);
+
+      if (sub > 1.5) {
+        // Sub 2 : Maison de campagne sombre isolée à gauche avec toit pentu
+        vec3 hp = p - vec3(-3.8, 0.0, 7.6);
+        float houseBody = sdBox(hp - vec3(0.0, 1.5, 0.0), vec3(1.85, 1.55, 1.65));
+        float roof = max(abs(hp.x) * 0.72 + (hp.y - 3.05) * 0.72 - 1.25, abs(hp.z) - 1.75);
+        float dHouse = min(houseBody, max(roof, 2.95 - hp.y));
+        if (dHouse < res.x) res = vec2(dHouse, 6.0);
+      } else if (sub > 0.5) {
+        // Sub 1 : Pylône métallique lointain en A-frame
+        vec3 py = p - vec3(-3.2, 0.0, 8.8);
+        float legL = sdCapsule(py, vec3(-0.95, 0.0, 0.0), vec3(-0.18, 6.2, 0.0), 0.07);
+        float legR = sdCapsule(py, vec3(0.95, 0.0, 0.0), vec3(0.18, 6.2, 0.0), 0.07);
+        float armH = sdBox(py - vec3(0.0, 4.9, 0.0), vec3(1.65, 0.07, 0.07));
+        float dPyl = min(min(legL, legR), armH);
+        if (dPyl < res.x) res = vec2(dPyl, 5.0);
+      }
+
+      return res;
+    }
+
+    // --- BIOME 4 : AU PLUS PROFOND DE SOI (Piliers et branches dissous dans le vide) ---
+    vec2 mapAbyss(vec3 p) {
+      vec2 pz = vec2(abs(p.x) - 3.3, mod(p.z, 4.5) - 2.25);
+      float sway = sin(p.y * 0.5 + floor(p.z / 4.5)) * 0.25;
+      float monolith = length(pz + vec2(sway, 0.0)) - (0.14 + 0.18 * exp(-max(p.y, 0.0) * 1.4));
+      return vec2(monolith, 2.0);
+    }
+
+    vec2 evalBiome(vec3 p, float biome, float sub) {
+      if (biome < 0.5) return mapThreshold(p);
+      if (biome < 1.5) return mapTown(p, sub);
+      if (biome < 2.5) return mapForest(p, sub);
+      if (biome < 3.5) return mapCountry(p, sub);
+      return mapAbyss(p);
+    }
+
+    // Matériaux : 1=béton, 2=bois/forêt, 3=la fille, 4=pierre moussue, 5=métal rouillé, 6=maison, 7=fantôme
+    vec2 mapScene(vec3 p, float elusivePush, float phantomFade) {
+      vec2 env = evalBiome(p, uBiomeB, uSubB);
+      if (uMix < 0.99) {
+        vec2 envA = evalBiome(p, uBiomeA, uSubA);
+        env.x = mix(envA.x, env.x, uMix);
+        if (uMix < 0.5) env.y = envA.y;
+      }
+
+      float dGirl = sdGirl(p, elusivePush);
+      if (dGirl < env.x) env = vec2(dGirl, 3.0);
+
+      if (phantomFade > 0.08) {
+        float dGhost = sdBiomePhantoms(p, uBiomeB, uSubB);
+        if (dGhost < env.x) env = vec2(dGhost, 7.0);
+      }
+
+      return env;
+    }
+
+    vec3 calcNormal(vec3 p, float elusivePush, float phantomFade) {
+      vec2 e = vec2(0.018, 0.0);
       return normalize(vec3(
-        mapWorld(p + e.xyy).x - mapWorld(p - e.xyy).x,
-        mapWorld(p + e.yxy).x - mapWorld(p - e.yxy).x,
-        mapWorld(p + e.yyx).x - mapWorld(p - e.yyx).x
+        mapScene(p + e.xyy, elusivePush, phantomFade).x - mapScene(p - e.xyy, elusivePush, phantomFade).x,
+        mapScene(p + e.yxy, elusivePush, phantomFade).x - mapScene(p - e.yxy, elusivePush, phantomFade).x,
+        mapScene(p + e.yyx, elusivePush, phantomFade).x - mapScene(p - e.yyx, elusivePush, phantomFade).x
       ));
     }
 
-    // Couleur de fond brumeuse nocturne (gris-bleu glacial + ombre rouge très basse)
-    vec3 skyFogColor(vec3 rd, float crimsonMix) {
-      float horizon = exp(-abs(rd.y - 0.06) * 5.2);
-      // Lueur lunaire pâle loin derrière la silhouette (clairière Project Zero / Silent Hill)
-      vec3 moonDir = normalize(vec3(0.05, 0.14, 1.0));
-      float moonGlow = pow(max(dot(rd, moonDir), 0.0), 7.0);
-      float wideHalo = pow(max(dot(rd, moonDir), 0.0), 2.2);
+    // Textures procédurales PS1/PS2 (béton fissuré, écorce humide, rouille, fenêtre rouge)
+    vec3 surfaceAlbedo(vec3 pos, float mat, float crimsonMix) {
+      float texN = noise2(pos.xz * 4.5 + pos.y * 2.2);
+      float grime = noise2(pos.xy * 7.5 + pos.z * 3.1);
 
-      vec3 nightTop = vec3(0.032, 0.036, 0.048);
-      vec3 coldFog  = vec3(0.145, 0.168, 0.192);
-      vec3 crimsonShadow = vec3(0.165, 0.024, 0.038);
-
-      vec3 col = mix(nightTop, coldFog, horizon * 0.78 + wideHalo * 0.32);
-      col += vec3(0.28, 0.33, 0.39) * moonGlow * (0.55 + 0.15 * sin(uTime * 0.45));
-      // Ombre rougeâtre basse en accord avec la nuit
-      col = mix(col, col + crimsonShadow * 0.85, crimsonMix * (0.35 + horizon * 0.45));
-      return col;
+      if (mat < 1.5) {
+        // Béton fissuré et humide (Silent Hill 2 / Mr. Robot)
+        float seams = smoothstep(0.04, 0.09, abs(fract(pos.y * 0.85) - 0.5));
+        vec3 concrete = vec3(0.09, 0.095, 0.10) * (0.55 + 0.55 * texN) * (0.7 + 0.3 * seams);
+        // Légères taches d'humidité rouge-rouille en bas des murs
+        float damp = exp(-max(pos.y, 0.0) * 1.4);
+        return mix(concrete, vec3(0.11, 0.03, 0.035), damp * 0.45 * crimsonMix);
+      }
+      if (mat < 2.5) {
+        // Bois noirci / écorce humide
+        float bark = noise2(vec2(pos.x * 11.0 + pos.z * 11.0, pos.y * 2.2));
+        return vec3(0.045, 0.042, 0.046) * (0.6 + 0.75 * bark);
+      }
+      if (mat < 3.5) {
+        // La fille : silhouette sombre veloutée aux nuances bordeaux/pâles très faibles
+        return vec3(0.06, 0.032, 0.042);
+      }
+      if (mat < 4.5) {
+        // Pierre moussue de la fontaine
+        return mix(vec3(0.11, 0.12, 0.13), vec3(0.06, 0.085, 0.065), grime * 0.65) * (0.65 + 0.45 * texN);
+      }
+      if (mat < 5.5) {
+        // Métal rouillé / lampadaire / carcasse de voiture
+        return mix(vec3(0.07, 0.075, 0.085), vec3(0.14, 0.045, 0.038), grime * 0.7);
+      }
+      if (mat < 6.5) {
+        // Maison isolée avec une seule fenêtre rougeâtre faiblement allumée
+        vec3 hp = pos - vec3(-3.8, 0.0, 7.6);
+        float inWin = step(abs(hp.y - 1.95), 0.36) * step(abs(hp.z + 1.65), 0.45) * step(abs(hp.x - 0.45), 0.32);
+        vec3 woodWall = vec3(0.055, 0.048, 0.052) * (0.65 + 0.55 * texN);
+        return mix(woodWall, vec3(0.58, 0.11, 0.15), inWin);
+      }
+      // Mat 7 : silhouette fantôme noire charbon
+      return vec3(0.015, 0.01, 0.015);
     }
 
-    // Éclairage d'une surface solide (forêt, pierre, silhouette)
-    vec3 shadeSurface(vec3 pos, vec3 nor, vec3 rd, float mat, vec3 lightDir, float flashBeam, float crimsonMix) {
-      vec3 moonDir = normalize(vec3(0.08, 0.36, 0.92));
-      float diff = max(dot(nor, moonDir), 0.0);
-      float rim = pow(clamp(1.0 - max(dot(-rd, nor), 0.0), 0.0, 1.0), 2.8);
+    vec3 skyFogColor(vec3 rd, float crimsonMix) {
+      float horizon = exp(-abs(rd.y - 0.05) * 4.8);
+      vec3 moonDir = normalize(vec3(0.04, 0.15, 1.0));
+      float moonGlow = pow(max(dot(rd, moonDir), 0.0), 7.5);
+      float wideHalo = pow(max(dot(rd, moonDir), 0.0), 2.1);
 
-      vec3 baseCol = vec3(0.05, 0.055, 0.06);
-      if (mat > 1.5 && mat < 2.5) {
-        // Pierre moussue humide de la fontaine
-        baseCol = vec3(0.11, 0.12, 0.13);
-      } else if (mat > 2.5) {
-        // Silhouette lointaine : ombre sombre veloutée + léger contre-jour spectral pâle/pourpre
-        baseCol = vec3(0.04, 0.025, 0.035);
-      }
+      // Palette adaptée au lieu (ville=ardoise froide, forêt=bleu nocturne, campagne=gris pluvieux)
+      vec3 fogTone = vec3(0.14, 0.16, 0.18);
+      if (uBiomeB > 0.5 && uBiomeB < 1.5) fogTone = vec3(0.15, 0.155, 0.165);
+      else if (uBiomeB >= 1.5 && uBiomeB < 2.5) fogTone = vec3(0.12, 0.155, 0.185);
+      else if (uBiomeB >= 2.5 && uBiomeB < 3.5) fogTone = vec3(0.16, 0.165, 0.175);
+      else if (uBiomeB >= 3.5) fogTone = vec3(0.13, 0.125, 0.145);
 
-      vec3 col = baseCol * (0.35 + diff * 0.9);
+      vec3 nightTop = vec3(0.028, 0.030, 0.040);
+      vec3 crimsonShadow = vec3(0.175, 0.022, 0.036);
 
-      // Contre-jour lunaire sur les bords (rend la silhouette et les troncs saisissants dans la brume)
-      vec3 rimCol = mat > 2.5
-        ? mix(vec3(0.46, 0.54, 0.62), vec3(0.48, 0.18, 0.24), crimsonMix * 0.55)
-        : vec3(0.22, 0.27, 0.32);
-      col += rimCol * rim * (mat > 2.5 ? 0.95 : 0.32);
-
-      // Faisceau de la lampe (curseur) caressant les surfaces
-      float flashDiff = max(dot(nor, -lightDir), 0.0);
-      col += vec3(0.26, 0.24, 0.27) * flashBeam * (0.35 + flashDiff * 0.65);
-
+      vec3 col = mix(nightTop, fogTone, horizon * 0.8 + wideHalo * 0.34);
+      col += vec3(0.26, 0.31, 0.37) * moonGlow * (0.52 + 0.14 * sin(uTime * 0.42));
+      col = mix(col, col + crimsonShadow * 0.82, crimsonMix * (0.34 + horizon * 0.46));
       return col;
     }
 
@@ -365,128 +850,168 @@
       vec2 p = (vUv - 0.5) * 2.0;
       p.x *= uAspect;
 
-      // Évolution fluide de la caméra selon les 3 étapes
-      float breath = sin(uTime * 0.65) * 0.03;
-      float stageApproach = clamp(uStage, 0.0, 2.0) * 0.72;
-      float stageTiltUp = smoothstep(2.0, 3.0, uStage) * 0.26;
-      float crimsonMix = clamp(0.18 + uStage * 0.24 + uBass * 0.14, 0.0, 0.92);
-
       float mx = (uMouse.x - 0.5) * 2.0;
       float my = (0.5 - uMouse.y) * 2.0;
+      float crimsonMix = clamp(0.18 + uDepth * 0.24 + uBass * 0.14, 0.0, 0.92);
 
-      vec3 ro = vec3(mx * 0.42, 1.32 + breath, -2.6 + stageApproach);
-      vec3 ta = vec3(0.18 + mx * 0.65, 1.18 + my * 0.32 + stageTiltUp * 2.4, 8.2);
+      // Caméra lente au ras de l'eau / route détrempée
+      float breath = sin(uTime * 0.62) * 0.032;
+      vec3 ro = vec3(mx * 0.44, 1.32 + breath, -2.5 + uDepth * 0.45);
+      vec3 ta = vec3(0.15 + mx * 0.68, 1.18 + my * 0.34, 8.2);
 
       vec3 fwd = normalize(ta - ro);
       vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
       vec3 up = cross(fwd, right);
-      vec3 rd = normalize(fwd * 1.45 + right * p.x + up * p.y);
+      vec3 rd = normalize(fwd * 1.44 + right * p.x + up * p.y);
+      vec3 beamDir = normalize(fwd * 1.44 + right * (mx * uAspect * 0.86) + up * (my * 0.86));
 
-      // Direction 3D du faisceau lumineux piloté par la souris
-      vec3 beamDir = normalize(fwd * 1.45 + right * (mx * uAspect * 0.85) + up * (my * 0.85));
+      // Mécanique d'éloignement subtil de la fille : quand on pointe vers elle, elle recule dans la brume
+      float aimCenter = exp(-length((uMouse - vec2(0.52, 0.48)) * vec2(1.4, 1.2)) * 4.5);
+      float elusivePush = aimCenter * (0.75 + uDepth * 0.35);
 
-      // Raymarching principal (solides : forêt, fontaine, silhouette)
-      float t = 0.05;
+      // Les fantômes périphériques s'évanouissent dès que le faisceau de la lampe les approche
+      float beamAlign = max(dot(rd, beamDir), 0.0);
+      float beamCone = pow(beamAlign, 22.0);
+      float beamWide = pow(beamAlign, 4.8);
+      float phantomFade = clamp(1.0 - pow(beamAlign, 12.0) * 1.45, 0.0, 1.0) * uGhostAmt;
+
+      // Raymarching principal
+      float t = 0.06;
       float maxT = 22.0;
       float hitMat = 0.0;
 
       for (int i = 0; i < 40; i++) {
         vec3 pos = ro + rd * t;
-        if (pos.y < -0.05) break;
-        vec2 h = mapWorld(pos);
-        if (h.x < 0.012) {
+        if (pos.y < -0.04) break;
+        vec2 h = mapScene(pos, elusivePush, phantomFade);
+        if (h.x < 0.015) {
           hitMat = h.y;
           break;
         }
-        t += max(h.x, 0.035);
+        t += max(h.x, 0.04);
         if (t > maxT) break;
       }
 
-      // Vérification d'intersection avec le plan d'eau noire (y = 0)
-      float tWater = rd.y < -0.002 ? (-ro.y / rd.y) : 999.0;
-      bool hitWater = (tWater > 0.05 && tWater < t && tWater < maxT);
+      // Sol détrempé / eau noire (y = 0)
+      float tGround = rd.y < -0.002 ? (-ro.y / rd.y) : 999.0;
+      bool hitGround = (tGround > 0.05 && tGround < t && tGround < maxT);
 
       vec3 baseFog = skyFogColor(rd, crimsonMix);
       vec3 col = baseFog;
-      float finalT = hitWater ? tWater : t;
+      float finalT = hitGround ? tGround : t;
 
-      // Intensité du faisceau volumétrique de la souris dans la brume
-      float beamAlign = max(dot(rd, beamDir), 0.0);
-      float beamCone = pow(beamAlign, 22.0);
-      float beamWide = pow(beamAlign, 5.0);
+      if (hitGround) {
+        vec3 gPos = ro + rd * tGround;
+        float puddle = noise2(gPos.xz * 0.65);
+        float isRoad = step(0.5, uBiomeB) * step(uBiomeB, 3.5) * step(abs(gPos.x), 2.5);
+        float rip1 = sin(length(gPos.xz - vec2(-0.7, 3.2)) * 9.0 - uTime * 3.1) * exp(-length(gPos.xz - vec2(-0.7, 3.2)) * 0.45);
+        float rip2 = sin(length(gPos.xz - vec2(1.3, 5.4)) * 8.0 - uTime * 2.7 + 1.8) * exp(-length(gPos.xz - vec2(1.3, 5.4)) * 0.45);
+        float grainRough = (noise2(gPos.xz * 7.0) - 0.5) * (isRoad * 0.08 * (1.0 - smoothstep(0.42, 0.62, puddle)));
 
-      if (hitWater) {
-        vec3 wPos = ro + rd * tWater;
-        // Ondes de pluie concentriques subtiles sur l'eau sombre
-        float rip1 = sin(length(wPos.xz - vec2(-0.8, 3.4)) * 9.0 - uTime * 3.2) * exp(-length(wPos.xz - vec2(-0.8, 3.4)) * 0.45);
-        float rip2 = sin(length(wPos.xz - vec2(1.4, 5.6)) * 8.0 - uTime * 2.8 + 2.0) * exp(-length(wPos.xz - vec2(1.4, 5.6)) * 0.45);
-        float swell = sin(wPos.x * 2.6 + uTime * 0.8) * cos(wPos.z * 2.1 - uTime * 0.6) * 0.018;
-        vec3 wNor = normalize(vec3(
-          (rip1 - rip2) * 0.025 + swell,
+        vec3 gNor = normalize(vec3(
+          (rip1 - rip2) * 0.022 + grainRough,
           1.0,
-          (rip1 + rip2) * 0.025 - swell
+          (rip1 + rip2) * 0.022 - grainRough
         ));
 
-        vec3 rDir = reflect(rd, wNor);
+        vec3 rDir = reflect(rd, gNor);
         vec3 reflCol = skyFogColor(rDir, crimsonMix);
 
-        // Marche rapide de réflexion sur l'eau (reflète les troncs et la silhouette)
-        float tr = 0.2;
-        for (int j = 0; j < 14; j++) {
-          vec2 hr = mapWorld(wPos + rDir * tr);
-          if (hr.x < 0.03) {
+        // Réflexion rapide des décors et de la fille dans les flaques / l'eau noire
+        float tr = 0.25;
+        for (int j = 0; j < 11; j++) {
+          vec2 hr = mapScene(gPos + rDir * tr, elusivePush, 0.0);
+          if (hr.x < 0.035) {
             float fogR = 1.0 - exp(-tr * 0.14);
-            vec3 darkObj = hr.y > 2.5 ? vec3(0.14, 0.09, 0.12) : vec3(0.02, 0.02, 0.03);
-            reflCol = mix(darkObj, reflCol, fogR);
+            vec3 darkRefl = hr.y > 2.5 && hr.y < 3.5 ? vec3(0.18, 0.10, 0.14) : vec3(0.02, 0.02, 0.028);
+            reflCol = mix(darkRefl, reflCol, fogR);
             break;
           }
-          tr += max(hr.x, 0.15);
-          if (tr > 14.0) break;
+          tr += max(hr.x, 0.18);
+          if (tr > 13.0) break;
         }
 
-        float fresnel = pow(1.0 - max(dot(-rd, wNor), 0.0), 3.2);
-        vec3 waterAbsorb = mix(vec3(0.015, 0.018, 0.024), vec3(0.045, 0.008, 0.014), crimsonMix);
-        col = mix(waterAbsorb, reflCol, 0.25 + fresnel * 0.72);
-        col += vec3(0.16, 0.15, 0.18) * beamCone * exp(-tWater * 0.12);
+        float fresnel = pow(1.0 - max(dot(-rd, gNor), 0.0), 3.0);
+        float wetMask = mix(0.88, smoothstep(0.35, 0.68, puddle), isRoad * 0.72);
+        vec3 groundDark = mix(vec3(0.018, 0.020, 0.026), vec3(0.05, 0.010, 0.016), crimsonMix);
+        // Ligne médiane effacée sur les routes (Ville & Campagne)
+        float roadDash = isRoad * step(abs(gPos.x), 0.06) * step(0.45, fract(gPos.z * 0.35)) * 0.07;
+        groundDark += vec3(roadDash);
+
+        col = mix(groundDark, reflCol, (0.22 + fresnel * 0.74) * wetMask);
+        col += vec3(0.18, 0.16, 0.19) * beamCone * exp(-tGround * 0.11);
       } else if (hitMat > 0.5) {
         vec3 pos = ro + rd * t;
-        vec3 nor = calcNormal(pos);
-        float flashAtHit = beamCone * exp(-t * 0.09);
-        col = shadeSurface(pos, nor, rd, hitMat, beamDir, flashAtHit, crimsonMix);
+        vec3 nor = calcNormal(pos, elusivePush, phantomFade);
+        vec3 moonDir = normalize(vec3(0.06, 0.38, 0.92));
+        float diff = max(dot(nor, moonDir), 0.0);
+        float rim = pow(clamp(1.0 - max(dot(-rd, nor), 0.0), 0.0, 1.0), 2.8);
+
+        vec3 albedo = surfaceAlbedo(pos, hitMat, crimsonMix);
+        col = albedo * (0.34 + diff * 0.92);
+
+        // Lampadaire vacillant en ville (éclaire faiblement le béton proche)
+        if (uBiomeB > 0.5 && uBiomeB < 1.5 && uSubB < 0.5) {
+          vec3 lampPos = vec3(2.05, 4.05, 5.6);
+          float dL = length(pos - lampPos);
+          float flicker = 0.75 + 0.25 * sin(uTime * 11.0) * sin(uTime * 2.7);
+          col += vec3(0.45, 0.18, 0.14) * flicker * exp(-dL * 0.48) * 0.55;
+        }
+
+        // Contre-jour spectral sur la fille (toujours visible mais insaisissable)
+        if (hitMat > 2.5 && hitMat < 3.5) {
+          vec3 girlRim = mix(vec3(0.52, 0.58, 0.66), vec3(0.58, 0.18, 0.26), crimsonMix * 0.55);
+          col += girlRim * rim * (1.05 - aimCenter * 0.35);
+        } else if (hitMat > 6.5) {
+          // Silhouette fantôme : bord très sombre + frisson rougeâtre imperceptible
+          col = mix(col, baseFog, 1.0 - phantomFade);
+          col += vec3(0.14, 0.025, 0.04) * rim * phantomFade;
+        } else {
+          col += vec3(0.20, 0.24, 0.28) * rim * 0.30;
+        }
+
+        // Faisceau de la lampe sur les surfaces texturées
+        float flashHit = beamCone * exp(-t * 0.095);
+        float flashDiff = max(dot(nor, -beamDir), 0.0);
+        col += vec3(0.28, 0.25, 0.28) * flashHit * (0.32 + flashDiff * 0.68);
       }
 
-      // Brouillard 3D volumétrique en couches (s'épaissit avec la distance et les volutes)
-      vec3 midPos = ro + rd * min(finalT, 11.0);
-      float mist = fbmMist(midPos * vec3(0.24, 0.36, 0.20) + vec3(uTime * 0.08, -uTime * 0.02, -uTime * 0.05));
-      float fogDensity = 0.125 + (1.0 - clamp(uStage * 0.25, 0.0, 0.35)) * 0.035 + mist * 0.065;
+      // Brouillard 3D volumétrique en couches
+      vec3 midPos = ro + rd * min(finalT, 11.5);
+      float mist = fbm3(midPos * vec3(0.25, 0.36, 0.21) + vec3(uTime * 0.075, -uTime * 0.02, -uTime * 0.048));
+      float fogDensity = 0.118 + mist * 0.068 + (uDepth > 2.4 ? 0.025 : 0.0);
       float fogAmt = 1.0 - exp(-finalT * fogDensity);
 
-      // La silhouette reste voilée pour faire travailler l'imagination
-      if (hitMat > 2.5) {
-        fogAmt = clamp(fogAmt * 0.86 + 0.12, 0.18, 0.86);
+      // La fille reste volontairement voilée — encore plus si on la fixe directement
+      if (hitMat > 2.5 && hitMat < 3.5) {
+        fogAmt = clamp(fogAmt * 0.80 + 0.16 + aimCenter * 0.24, 0.20, 0.90);
       }
 
-      vec3 layeredFog = mix(baseFog, baseFog * 0.72 + vec3(0.14, 0.022, 0.034), mist * crimsonMix * 0.65);
+      vec3 layeredFog = mix(baseFog, baseFog * 0.72 + vec3(0.15, 0.020, 0.034), mist * crimsonMix * 0.68);
       col = mix(col, layeredFog, clamp(fogAmt, 0.0, 0.96));
 
-      // Cône volumétrique de la lampe dans le brouillard
-      float shaft = (beamCone * 0.16 + beamWide * 0.045) * (0.65 + mist * 0.6) * (0.4 + 0.6 * clamp(uStage, 0.0, 1.0));
-      col += mix(vec3(0.45, 0.52, 0.58), vec3(0.48, 0.18, 0.24), crimsonMix * 0.45) * shaft;
+      // Halo lumineux du lampadaire dans le brouillard (Ville Rue Nord)
+      if (uBiomeB > 0.5 && uBiomeB < 1.5 && uSubB < 0.5) {
+        vec3 toLamp = normalize(vec3(2.05, 4.05, 5.6) - ro);
+        float lg = pow(max(dot(rd, toLamp), 0.0), 42.0);
+        float flicker = 0.78 + 0.22 * sin(uTime * 11.0) * sin(uTime * 2.7);
+        col += vec3(0.45, 0.19, 0.15) * lg * flicker * 0.42;
+      }
 
-      // Très faible impulsion lumineuse douce lors d'un clic d'étape
-      col += vec3(0.16, 0.04, 0.06) * uPulse;
+      // Cône volumétrique du faisceau du curseur dans la brume
+      float shaft = (beamCone * 0.15 + beamWide * 0.042) * (0.65 + mist * 0.6);
+      col += mix(vec3(0.42, 0.48, 0.54), vec3(0.48, 0.16, 0.22), crimsonMix * 0.48) * shaft;
 
-      // Assombrissement supplémentaire à l'étape 3 pour sublimer l'arborescence et le texte
-      float stage3Dim = smoothstep(2.1, 3.0, uStage);
-      col *= (1.0 - stage3Dim * 0.34);
+      // Douce impulsion de transition entre lieux
+      col += vec3(0.14, 0.03, 0.05) * uPulse;
 
-      // Vignettage profond + micro-aberration chromatique sur les bords
+      // Vignettage profond
       float rad = length((uv - 0.5) * vec2(1.22, 1.08));
-      col *= smoothstep(1.22, 0.18, rad);
+      col *= smoothstep(1.24, 0.18, rad);
 
-      // Grain pellicule argentique + tramage Bayer 4x4 + quantification PS1/PS2
+      // Grain pellicule + tramage ordonné Bayer 4x4 + quantification PS1/PS2
       vec2 pix = uv * uRes;
-      float grain = (hash12(floor(pix) + fract(uTime * 21.73)) - 0.5) * 0.058;
+      float grain = (hash12(floor(pix) + fract(uTime * 20.41)) - 0.5) * 0.058;
       float dither = bayer4x4(pix) * 0.048;
 
       col += grain + dither;
@@ -515,7 +1040,6 @@
       stencil: false,
       preserveDrawingBuffer: false
     });
-
     if (!gl) {
       state.fallback2d = glCanvas.getContext('2d');
       return false;
@@ -550,8 +1074,12 @@
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-    const uNames = ['uRes', 'uMouse', 'uTime', 'uStage', 'uBass', 'uPulse', 'uAspect'];
-    for (const n of uNames) {
+    const names = [
+      'uRes', 'uMouse', 'uTime', 'uAspect',
+      'uBiomeA', 'uSubA', 'uBiomeB', 'uSubB', 'uMix',
+      'uDepth', 'uGirlZ', 'uGhostAmt', 'uBass', 'uPulse'
+    ];
+    for (const n of names) {
       state.uniforms[n] = gl.getUniformLocation(prog, n);
     }
     gl.uniform2f(state.uniforms.uRes, W, H);
@@ -564,38 +1092,48 @@
   function renderWebGL(timeSec) {
     const gl = state.gl;
     if (!gl) {
-      // Repli 2D minimal si WebGL est désactivé sur un appareil
       if (state.fallback2d) {
         const g = state.fallback2d.createRadialGradient(W * 0.5, H * 0.45, 8, W * 0.5, H * 0.5, W * 0.65);
-        g.addColorStop(0, '#24181e');
-        g.addColorStop(1, '#060203');
+        g.addColorStop(0, '#22151b');
+        g.addColorStop(1, '#050203');
         state.fallback2d.fillStyle = g;
         state.fallback2d.fillRect(0, 0, W, H);
       }
       return;
     }
 
+    const u = state.uniforms;
     gl.viewport(0, 0, W, H);
     gl.useProgram(state.program);
-    gl.uniform2f(state.uniforms.uMouse, state.smoothMouseX, state.smoothMouseY);
-    gl.uniform1f(state.uniforms.uTime, timeSec);
-    gl.uniform1f(state.uniforms.uStage, state.stageSmooth);
-    gl.uniform1f(state.uniforms.uBass, state.bassEnergy);
-    gl.uniform1f(state.uniforms.uPulse, state.shutterPulse);
-    gl.uniform1f(state.uniforms.uAspect, window.innerWidth / Math.max(1, window.innerHeight));
+
+    gl.uniform2f(u.uMouse, state.smoothMouseX, state.smoothMouseY);
+    gl.uniform1f(u.uTime, timeSec);
+    gl.uniform1f(u.uAspect, window.innerWidth / Math.max(1, window.innerHeight));
+    gl.uniform1f(u.uBiomeA, state.prevBiome);
+    gl.uniform1f(u.uSubA, state.prevSub);
+    gl.uniform1f(u.uBiomeB, state.currBiome);
+    gl.uniform1f(u.uSubB, state.currSub);
+    gl.uniform1f(u.uMix, state.biomeMix);
+    gl.uniform1f(u.uDepth, state.depthSmooth);
+    gl.uniform1f(u.uGirlZ, state.girlZSmooth);
+    gl.uniform1f(u.uGhostAmt, state.ghostSmooth);
+    gl.uniform1f(u.uBass, state.bassEnergy);
+    gl.uniform1f(u.uPulse, state.transitionPulse);
+
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
   /* =========================================================================
-     4. SURCOUCHE ORGANIQUE : PLUIE, RONCES NATURELLES LENTES & ARBORESCENCE
+     5. SURCOUCHE FX : PLUIE, CENDRES, PÉTALES & RONCES INTÉRIEURES NATURELLES
+        (AUCUN ARBRE FINAL — SEULEMENT LES RONCES QUI SE REFERMENT SUR SOI)
      ========================================================================= */
   function initAtmosphere() {
-    state.rainDrops = Array.from({ length: 92 }, () => ({
+    state.rainDrops = Array.from({ length: 94 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       len: 4 + Math.random() * 8,
-      speed: 92 + Math.random() * 98,
-      drift: -16 - Math.random() * 11
+      speed: 92 + Math.random() * 96,
+      drift: -15 - Math.random() * 11
     }));
 
     state.petals = Array.from({ length: 18 }, () => ({
@@ -607,21 +1145,29 @@
       phase: Math.random() * Math.PI * 2
     }));
 
+    state.ashSpecks = Array.from({ length: 28 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: -3 + Math.random() * 6,
+      vy: 5 + Math.random() * 9,
+      size: 0.9 + Math.random() * 0.9,
+      phase: Math.random() * Math.PI * 2
+    }));
+
     state.ripples = Array.from({ length: 10 }, () => ({
       x: Math.random() * W,
-      y: H * (0.62 + Math.random() * 0.34),
+      y: H * (0.64 + Math.random() * 0.33),
       r: Math.random() * 8,
       maxR: 6 + Math.random() * 10,
       speed: 5 + Math.random() * 6
     }));
 
     generateNaturalBrambles();
-    generateOrganicTree();
   }
 
   function generateNaturalBrambles() {
     state.brambles = [];
-    const total = 26;
+    const total = 28;
 
     for (let i = 0; i < total; i++) {
       const edge = i % 4;
@@ -645,7 +1191,7 @@
       }
 
       const segments = 16;
-      const totalLen = 82 + Math.random() * 124;
+      const totalLen = 80 + Math.random() * 116;
       const stepLen = totalLen / segments;
       const nodes = [];
       let ang = baseAngle;
@@ -674,7 +1220,7 @@
         baseWidth: 1.45 + Math.random() * 1.65,
         swaySpeed: 0.16 + Math.random() * 0.16,
         swayPhase: Math.random() * Math.PI * 2,
-        delay: Math.random() * 0.28
+        delay: Math.random() * 0.26
       });
     }
   }
@@ -694,7 +1240,7 @@
 
       let x = b.sx;
       let y = b.sy;
-      const slowBreath = Math.sin(timeSec * b.swaySpeed + b.swayPhase) * 0.042;
+      const slowBreath = Math.sin(timeSec * b.swaySpeed + b.swayPhase) * 0.04;
 
       const ptsX = [x];
       const ptsY = [y];
@@ -705,7 +1251,7 @@
         const segScale = s === fullSegs ? frac : 1;
         let a = node.angle + slowBreath * (s / 8);
 
-        if (state.stage >= 1) {
+        if (state.started) {
           const dx = mx - x;
           const dy = my - y;
           const dist2 = dx * dx + dy * dy;
@@ -726,7 +1272,7 @@
       const count = ptsX.length;
       if (count < 2) continue;
 
-      // Halo d'ombre rouge très bas sous les tiges
+      // Halo d'ombre rouge très bas sous les ronces
       fxCtx.strokeStyle = 'rgba(42, 7, 13, 0.34)';
       fxCtx.lineWidth = b.baseWidth + 1.2;
       fxCtx.beginPath();
@@ -782,100 +1328,8 @@
     }
   }
 
-  // Pré-génération déterministe d'une arborescence organique qui pousse en temps réel au 3e clic
-  function generateOrganicTree() {
-    state.treeBranches = [];
-    const maxDepth = 7;
-
-    function buildBranch(x, y, len, angle, depth, startAt) {
-      if (depth <= 0 || len < 4) return;
-      const bend = (Math.random() - 0.5) * 0.22;
-      const cx = x + Math.cos(angle + bend) * (len * 0.55);
-      const cy = y + Math.sin(angle + bend) * (len * 0.55);
-      const ex = x + Math.cos(angle) * len;
-      const ey = y + Math.sin(angle) * len;
-      const dur = 0.12;
-
-      state.treeBranches.push({
-        x, y, cx, cy, ex, ey,
-        depth,
-        width: depth * 0.85,
-        startAt,
-        endAt: startAt + dur,
-        phase: Math.random() * Math.PI * 2,
-        isTip: depth <= 2
-      });
-
-      const nextStart = startAt + dur * 0.72;
-      const spread = 0.30 + Math.random() * 0.16;
-      buildBranch(ex, ey, len * (0.74 + Math.random() * 0.08), angle - spread, depth - 1, nextStart);
-      buildBranch(ex, ey, len * (0.74 + Math.random() * 0.08), angle + spread, depth - 1, nextStart);
-    }
-
-    buildBranch(W * 0.5, H + 6, 48, -Math.PI / 2, maxDepth, 0.0);
-  }
-
-  function drawGrowingArborescence(timeSec, growth) {
-    fxCtx.lineCap = 'round';
-
-    for (let i = 0; i < state.treeBranches.length; i++) {
-      const br = state.treeBranches[i];
-      if (growth <= br.startAt) continue;
-
-      const t = Math.min(1, (growth - br.startAt) / (br.endAt - br.startAt));
-      const sway = Math.sin(timeSec * 0.45 + br.phase) * (8 - br.depth) * 0.18;
-
-      const curCx = br.x + (br.cx - br.x) * t;
-      const curCy = br.y + (br.cy - br.y) * t;
-      const curEx = br.x + (br.ex + sway - br.x) * t;
-      const curEy = br.y + (br.ey - br.y) * t;
-
-      // Halo sombre rouge-noir discret
-      fxCtx.strokeStyle = 'rgba(48, 12, 18, 0.42)';
-      fxCtx.lineWidth = br.width + 1.2;
-      fxCtx.beginPath();
-      fxCtx.moveTo(br.x, br.y);
-      fxCtx.quadraticCurveTo(curCx, curCy, curEx, curEy);
-      fxCtx.stroke();
-
-      // Branche principale
-      fxCtx.strokeStyle = br.depth > 4 ? '#050203' : 'rgba(26, 12, 16, 0.92)';
-      fxCtx.lineWidth = Math.max(0.55, br.width);
-      fxCtx.beginPath();
-      fxCtx.moveTo(br.x, br.y);
-      fxCtx.quadraticCurveTo(curCx, curCy, curEx, curEy);
-      fxCtx.stroke();
-
-      // Bourgeons pâles / pourpres aux extrémités des rameaux
-      if (br.isTip && t > 0.92) {
-        const glow = 0.22 + state.bassEnergy * 0.35 + Math.sin(timeSec * 1.4 + br.phase) * 0.08;
-        fxCtx.fillStyle = `rgba(184, 146, 152, ${glow})`;
-        fxCtx.fillRect(curEx - 1, curEy - 1, 2, 2);
-      }
-    }
-
-    // Filaments fins reliant l'arborescence aux 5 segments de ton texte personnel
-    if (growth > 0.35) {
-      const linkAlpha = Math.min(1, (growth - 0.35) / 0.4);
-      PERSONAL_VERSES.forEach((v, idx) => {
-        const tx = ((v.x + 14) / 100) * W;
-        const ty = ((v.y + 7) / 100) * H;
-        const active = state.hoveredVerse === idx;
-
-        fxCtx.strokeStyle = active
-          ? `rgba(196, 68, 84, ${0.65 * linkAlpha})`
-          : `rgba(128, 42, 54, ${0.18 * linkAlpha})`;
-        fxCtx.lineWidth = active ? 1.15 : 0.65;
-        fxCtx.beginPath();
-        fxCtx.moveTo(W * 0.5, H * 0.56);
-        fxCtx.quadraticCurveTo(W * 0.5, ty, tx, ty);
-        fxCtx.stroke();
-      });
-    }
-  }
-
   /* =========================================================================
-     5. MOTEUR AUDIO RADIO GLACIALE DOUX & CONTINU (ZÉRO COUPURE SOUDAINE)
+     6. MOTEUR AUDIO RADIO CONTINU ET DOUX (VOLUME BAS 0.24, ZÉRO COUPURE)
      ========================================================================= */
   function createRadioSaturationCurve(amount = 9) {
     const samples = 256;
@@ -914,7 +1368,6 @@
       out[i] = (b0 + b1 + b2 + white * 0.1848) * 0.1;
     }
 
-    // Pluie légère glaciale continue
     const rainSrc = actx.createBufferSource();
     rainSrc.buffer = buf;
     rainSrc.loop = true;
@@ -936,7 +1389,6 @@
     rainGain.connect(masterOut);
     rainSrc.start();
 
-    // Souffle radio très doux et stable (aucune coupure)
     const hissSrc = actx.createBufferSource();
     hissSrc.buffer = buf;
     hissSrc.loop = true;
@@ -947,7 +1399,7 @@
     hissBp.Q.value = 1.4;
 
     const hissGain = actx.createGain();
-    hissGain.gain.value = 0.018;
+    hissGain.gain.value = 0.016;
 
     hissSrc.connect(hissBp);
     hissBp.connect(hissGain);
@@ -989,30 +1441,6 @@
     state.mouseGain = gain;
   }
 
-  // Note harmonique très douce au survol d'un verset dans l'arborescence finale
-  function playSoftBranchHarmonic(index) {
-    if (!state.audioCtx || !state.masterGain || state.muted) return;
-    const notes = [220.0, 261.63, 293.66, 329.63, 392.0]; // La mineur mélancolique
-    const freq = notes[index % notes.length];
-    const now = state.audioCtx.currentTime;
-
-    const osc = state.audioCtx.createOscillator();
-    const g = state.audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.045, now + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
-
-    osc.connect(g);
-    g.connect(state.masterGain);
-    if (state.coldReverb) g.connect(state.coldReverb);
-
-    osc.start(now);
-    osc.stop(now + 1.65);
-  }
-
   function setupAudioEngine() {
     if (state.audioReady) {
       if (state.audioCtx && state.audioCtx.state === 'suspended') {
@@ -1032,7 +1460,6 @@
       const actx = new AudioContextClass();
       state.audioCtx = actx;
 
-      // Montée douce du volume global jusqu'à un niveau bas et enveloppant (0.24)
       const masterGain = actx.createGain();
       masterGain.gain.setValueAtTime(0.0001, actx.currentTime);
       masterGain.gain.exponentialRampToValueAtTime(0.24, actx.currentTime + 2.2);
@@ -1047,7 +1474,6 @@
       reverbReturn.connect(masterGain);
       state.coldReverb = coldReverb;
 
-      // Bus vieille radio glaciale continu (sans coupure soudaine)
       const radioBus = actx.createGain();
       radioBus.gain.value = 1.0;
 
@@ -1060,7 +1486,7 @@
 
       const radioLp = actx.createBiquadFilter();
       radioLp.type = 'lowpass';
-      radioLp.frequency.value = 1980;
+      radioLp.frequency.value = 1960;
 
       const radioMid = actx.createBiquadFilter();
       radioMid.type = 'peaking';
@@ -1083,14 +1509,12 @@
       state.analyser = analyser;
       state.freqData = new Uint8Array(analyser.frequencyBinCount);
 
-      // 1) Joji — plan principal dégradé vieille radio
       const jojiSrc = actx.createMediaElementSource(audioJoji);
       const jojiGain = actx.createGain();
       jojiGain.gain.value = 0.62;
       jojiSrc.connect(jojiGain);
       jojiGain.connect(radioBus);
 
-      // 2) Project Zero — fond lointain plus sourd et noyé dans la brume
       const pzSrc = actx.createMediaElementSource(audioPz);
       const pzLp = actx.createBiquadFilter();
       pzLp.type = 'lowpass';
@@ -1101,13 +1525,12 @@
       pzLp.connect(pzGain);
       pzGain.connect(radioBus);
 
-      // 3) Son de clic fondu dans le même espace acoustique
       const clickSrc = actx.createMediaElementSource(audioClick);
       const clickLp = actx.createBiquadFilter();
       clickLp.type = 'lowpass';
       clickLp.frequency.value = 1480;
       const clickGain = actx.createGain();
-      clickGain.gain.value = 0.30;
+      clickGain.gain.value = 0.28;
       clickSrc.connect(clickLp);
       clickLp.connect(clickGain);
       clickGain.connect(masterGain);
@@ -1140,6 +1563,7 @@
 
   function toggleMute() {
     state.muted = !state.muted;
+    btnMute.textContent = state.muted ? 'SON : OFF' : 'SON : ON';
     if (state.masterGain && state.audioCtx) {
       state.masterGain.gain.setTargetAtTime(state.muted ? 0.0001 : 0.24, state.audioCtx.currentTime, 0.14);
     } else {
@@ -1159,18 +1583,16 @@
       state.bassEnergy = 0.12 + 0.07 * Math.sin(timeSec * 1.8);
     }
 
-    if (!state.audioCtx || state.stage === 0) return;
+    if (!state.audioCtx || !state.started) return;
     const now = state.audioCtx.currentTime;
 
-    // Respiration analogique continue et lente (aucune coupure)
     if (state.radioLpFilter) {
-      const drift = 1940 + Math.sin(timeSec * 0.36) * 145 - state.stage * 75;
-      state.radioLpFilter.frequency.setTargetAtTime(Math.max(1480, drift), now, 0.4);
+      const drift = state.targetRadioCutoff + Math.sin(timeSec * 0.36) * 130;
+      state.radioLpFilter.frequency.setTargetAtTime(Math.max(1380, drift), now, 0.45);
     }
 
-    // Son distinct au mouvement de la souris (spatialisé gauche/droite)
     if (state.mouseGain && state.mouseOsc && state.mouseFilter) {
-      const prox = Math.max(0, 1 - state.nearestEchoDist / 0.24);
+      const prox = Math.max(0, 1 - state.nearestWhisperDist / 0.24);
       const speedNorm = Math.min(1, state.mouseSpeed * 20);
 
       if (state.mousePan) {
@@ -1178,8 +1600,8 @@
       }
 
       if (speedNorm > 0.04 || prox > 0.24) {
-        const freq = 168 + (1 - state.smoothMouseY) * 180 + prox * 120;
-        const targetG = Math.min(0.03, speedNorm * 0.015 + prox * 0.018);
+        const freq = 166 + (1 - state.smoothMouseY) * 175 + prox * 115;
+        const targetG = Math.min(0.028, speedNorm * 0.014 + prox * 0.017);
         state.mouseOsc.frequency.setTargetAtTime(freq, now, 0.14);
         state.mouseFilter.frequency.setTargetAtTime(freq * 1.55, now, 0.14);
         state.mouseGain.gain.setTargetAtTime(targetG, now, 0.16);
@@ -1190,98 +1612,154 @@
   }
 
   /* =========================================================================
-     6. PROGRESSION EN 3 CLICS & DÉPLOIEMENT DE TON TEXTE PERSONNEL
+     7. NAVIGATION DANS L'ARBORESCENCE DE CHEMINS & CONVERGENCE FINALE
      ========================================================================= */
-  function buildStageEchoes(stageNum) {
-    echoLayer.replaceChildren();
-    state.echoes = [];
+  function clearFinalTimers() {
+    for (const id of state.finalTimers) clearTimeout(id);
+    state.finalTimers = [];
+  }
 
-    const list = STAGE_ECHOES[stageNum];
+  function renderWhispers(list) {
+    whisperLayer.replaceChildren();
+    state.activeWhispers = [];
     if (!list) return;
 
     for (const item of list) {
       const el = document.createElement('div');
-      el.className = 'mist-echo';
+      el.className = 'scene-whisper';
       el.style.left = `${item.nx * 100}%`;
       el.style.top = `${item.ny * 100}%`;
       el.textContent = item.text;
-      echoLayer.appendChild(el);
-
-      state.echoes.push({ ...item, el });
+      whisperLayer.appendChild(el);
+      state.activeWhispers.push({ ...item, el });
     }
   }
 
-  function buildFinalVerses() {
-    verseField.replaceChildren();
-    arborescenceOverlay.classList.remove('hidden');
+  function showFinalSanctuary() {
+    clearFinalTimers();
+    narrativeDock.classList.add('hidden');
+    whisperLayer.replaceChildren();
+    state.activeWhispers = [];
 
-    PERSONAL_VERSES.forEach((v, idx) => {
-      const block = document.createElement('p');
-      block.className = 'tree-verse';
-      block.style.left = `${v.x}%`;
-      block.style.top = `${v.y}%`;
-      block.textContent = v.text;
+    finalTextFlow.replaceChildren();
+    finalActions.classList.remove('shown');
+    finalSanctuary.classList.remove('hidden');
 
-      block.addEventListener('pointerenter', () => {
-        state.hoveredVerse = idx;
-        playSoftBranchHarmonic(idx);
-      });
-      block.addEventListener('pointerleave', () => {
-        state.hoveredVerse = -1;
-      });
+    PERSONAL_TEXT_LINES.forEach((lineText, idx) => {
+      const p = document.createElement('p');
+      p.className = 'final-line';
+      p.textContent = lineText;
+      finalTextFlow.appendChild(p);
 
-      verseField.appendChild(block);
-
-      setTimeout(() => {
-        block.classList.add('bloomed');
-      }, 950 + idx * 780);
+      const tid = setTimeout(() => {
+        p.classList.add('shown');
+      }, 900 + idx * 1150);
+      state.finalTimers.push(tid);
     });
+
+    const endTid = setTimeout(() => {
+      finalActions.classList.add('shown');
+    }, 900 + PERSONAL_TEXT_LINES.length * 1150 + 600);
+    state.finalTimers.push(endTid);
 
     requestAnimationFrame(() => {
-      arborescenceOverlay.classList.add('visible');
+      finalSanctuary.classList.add('visible');
     });
   }
 
-  function advanceStage() {
+  function navigateToNode(nodeId, silent = false) {
+    const node = STORY_NODES[nodeId];
+    if (!node) return;
+
+    if (!silent) {
+      triggerClickSound();
+      state.transitionPulse = 0.52;
+    }
+
+    clearFinalTimers();
+    state.currentId = nodeId;
+    state.visited.add(nodeId);
+
+    // Transition fluide de géométrie WebGL entre l'ancien lieu et le nouveau
+    if (node.biome !== state.currBiome || node.sub !== state.currSub) {
+      state.prevBiome = state.currBiome;
+      state.prevSub = state.currSub;
+      state.currBiome = node.biome;
+      state.currSub = node.sub;
+      state.biomeMix = 0.0;
+    }
+
+    state.targetRadioCutoff = node.radioCutoff;
+
+    // Mise à jour de la barre supérieure
+    locationIndex.textContent = node.index;
+    locationName.textContent = node.name;
+    memoryCount.textContent = `${state.visited.size} / ${Object.keys(STORY_NODES).length}`;
+
+    if (node.isFinal) {
+      showFinalSanctuary();
+      return;
+    }
+
+    // Retour d'un écran final vers un chemin
+    finalSanctuary.classList.remove('visible');
+    finalSanctuary.classList.add('hidden');
+    narrativeDock.classList.remove('hidden');
+
+    narrativeDock.classList.add('fading');
+    setTimeout(() => {
+      sceneThought.textContent = node.thought;
+      choiceList.replaceChildren();
+
+      for (const ch of node.choices) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'path-choice';
+        if (ch.style) btn.classList.add(ch.style);
+        if (state.visited.has(ch.next)) btn.classList.add('visited');
+        btn.textContent = ch.label;
+        btn.addEventListener('click', () => navigateToNode(ch.next));
+        choiceList.appendChild(btn);
+      }
+
+      renderWhispers(node.whispers);
+      narrativeDock.classList.remove('fading');
+    }, silent ? 0 : 240);
+  }
+
+  function setUiHidden(hidden) {
+    state.uiHidden = hidden;
+    if (hidden) {
+      topBar.classList.add('hidden');
+      narrativeDock.classList.add('hidden');
+      finalSanctuary.classList.add('hidden');
+      btnRestoreUi.classList.remove('hidden');
+    } else {
+      topBar.classList.remove('hidden');
+      btnRestoreUi.classList.add('hidden');
+      const node = STORY_NODES[state.currentId];
+      if (node && node.isFinal) {
+        finalSanctuary.classList.remove('hidden');
+      } else {
+        narrativeDock.classList.remove('hidden');
+      }
+    }
+  }
+
+  function startExperience() {
+    if (state.started) return;
+    state.started = true;
     setupAudioEngine();
     triggerClickSound();
-    state.shutterPulse = 0.55;
+    state.transitionPulse = 0.6;
 
-    if (state.stage >= 3) {
-      state.stage = 0;
-      state.stageProgress = 0;
-      state.creepTimer = 0;
-      state.treeGrowth = 0;
-      state.hoveredVerse = -1;
-      echoLayer.replaceChildren();
-      state.echoes = [];
-      arborescenceOverlay.classList.remove('visible');
-      arborescenceOverlay.classList.add('hidden');
-      triggerWrap.classList.remove('docked');
-      generateNaturalBrambles();
-      generateOrganicTree();
-    } else {
-      state.stage += 1;
-      state.stageProgress = 0;
-    }
-
-    triggerMark.textContent = STAGE_MARKS[state.stage];
-
-    if (state.stage === 1) {
-      triggerWrap.classList.add('docked');
-      buildStageEchoes(1);
-    } else if (state.stage === 2) {
-      buildStageEchoes(2);
-    } else if (state.stage === 3) {
-      echoLayer.replaceChildren();
-      state.echoes = [];
-      state.treeGrowth = 0;
-      buildFinalVerses();
-    }
+    entryScreen.classList.add('hidden');
+    topBar.classList.remove('hidden');
+    navigateToNode('threshold', true);
   }
 
   /* =========================================================================
-     7. BOUCLE DE RENDU PRINCIPAL (60 FPS FLUIDES)
+     8. BOUCLE DE RENDU PRINCIPAL (60 FPS FLUIDES)
      ========================================================================= */
   let lastTime = performance.now();
 
@@ -1290,46 +1768,49 @@
     lastTime = nowMs;
     const timeSec = nowMs * 0.001;
 
-    state.stageSmooth += (state.stage - state.stageSmooth) * (1 - Math.exp(-1.2 * dt));
-    state.stageProgress = Math.min(1, state.stageProgress + dt * 0.25);
-    state.shutterPulse = Math.max(0, state.shutterPulse - dt * 1.4);
+    const node = STORY_NODES[state.currentId];
+    const smoothK = 1 - Math.exp(-1.5 * dt);
 
-    if (state.stage > 0) {
-      state.creepTimer = Math.min(1, state.creepTimer + dt * 0.006);
-    }
-    if (state.stage === 3) {
-      state.treeGrowth = Math.min(1, state.treeGrowth + dt * 0.22);
+    state.biomeMix = Math.min(1.0, state.biomeMix + dt * 0.85);
+    state.depthSmooth += (node.depth - state.depthSmooth) * smoothK;
+    state.girlZSmooth += (node.girlZ - state.girlZSmooth) * smoothK;
+    state.ghostSmooth += (node.ghostDensity - state.ghostSmooth) * smoothK;
+    state.brambleSmooth += (node.brambleTarget - state.brambleSmooth) * (1 - Math.exp(-0.9 * dt));
+    state.transitionPulse = Math.max(0, state.transitionPulse - dt * 1.35);
+
+    if (state.started) {
+      state.creepTimer = Math.min(1, state.creepTimer + dt * 0.004);
     }
 
-    const lerp = 1 - Math.exp(-5.5 * dt);
-    state.smoothMouseX += (state.mouseX - state.smoothMouseX) * lerp;
-    state.smoothMouseY += (state.mouseY - state.smoothMouseY) * lerp;
+    const mouseLerp = 1 - Math.exp(-5.5 * dt);
+    state.smoothMouseX += (state.mouseX - state.smoothMouseX) * mouseLerp;
+    state.smoothMouseY += (state.mouseY - state.smoothMouseY) * mouseLerp;
     state.mouseSpeed *= Math.exp(-6.5 * dt);
 
-    // Détection de proximité sur les échos dissimulés dans la brume
-    let minEcho = 1;
-    for (const echo of state.echoes) {
-      const d = Math.hypot(state.smoothMouseX - echo.nx, state.smoothMouseY - echo.ny);
-      if (d < minEcho) minEcho = d;
-      if (d < 0.19) {
-        echo.el.classList.add('visible');
+    // Révélation des murmures cachés dans la scène courante
+    let minW = 1;
+    for (const w of state.activeWhispers) {
+      const d = Math.hypot(state.smoothMouseX - w.nx, state.smoothMouseY - w.ny);
+      if (d < minW) minW = d;
+      if (d < 0.19 && !state.uiHidden) {
+        w.el.classList.add('revealed');
       } else {
-        echo.el.classList.remove('visible');
+        w.el.classList.remove('revealed');
       }
     }
-    state.nearestEchoDist = minEcho;
+    state.nearestWhisperDist = minW;
 
     updateAudioSmoothly(timeSec);
 
-    // 1) Rendu 3D volumétrique WebGL
+    // 1) Rendu 3D WebGL (environnements, fantômes, la fille, eau, brume & tramage Bayer)
     renderWebGL(timeSec);
 
-    // 2) Surcouche pixel-art : ondulations pluie, pluie fine, pétales, ronces, arborescence
+    // 2) Surcouche FX : ondulations, cendre/pétales, pluie & ronces naturelles lentes
     fxCtx.clearRect(0, 0, W, H);
     const mx = state.smoothMouseX * W;
     const my = state.smoothMouseY * H;
 
-    // Petits cercles d'impact de pluie sur l'eau noire en bas d'écran
+    // Cercles d'impact de la pluie sur le sol détrempé / eau noire
     fxCtx.lineWidth = 0.6;
     for (const rp of state.ripples) {
       rp.r += rp.speed * dt;
@@ -1338,16 +1819,26 @@
         rp.x = Math.random() * W;
         rp.y = H * (0.64 + Math.random() * 0.33);
       }
-      const alpha = (1 - rp.r / rp.maxR) * 0.16;
+      const alpha = (1 - rp.r / rp.maxR) * 0.15;
       fxCtx.strokeStyle = `rgba(170, 178, 186, ${alpha})`;
       fxCtx.beginPath();
       fxCtx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.28, 0, 0, Math.PI * 2);
       fxCtx.stroke();
     }
 
-    // Pétales rouge sombre fanés qui dérivent lentement (étapes 1 à 3)
-    if (state.stage >= 1) {
-      fxCtx.fillStyle = 'rgba(116, 22, 36, 0.52)';
+    // Cendre flottante en Ville (Silent Hill 2) ou pétales sombres en Forêt / Convergence
+    if (state.currBiome === 1 || state.currBiome === 3) {
+      fxCtx.fillStyle = 'rgba(182, 186, 190, 0.36)';
+      for (const a of state.ashSpecks) {
+        a.x += (a.vx + Math.sin(timeSec * 0.9 + a.phase) * 5) * dt;
+        a.y += a.vy * dt;
+        if (a.y > H) { a.y = -3; a.x = Math.random() * W; }
+        if (a.x < 0) a.x = W;
+        if (a.x > W) a.x = 0;
+        fxCtx.fillRect(a.x, a.y, a.size, a.size);
+      }
+    } else if (state.started) {
+      fxCtx.fillStyle = 'rgba(118, 22, 36, 0.52)';
       for (const p of state.petals) {
         p.x += (p.vx + Math.sin(timeSec + p.phase) * 3) * dt;
         p.y += p.vy * dt;
@@ -1357,7 +1848,7 @@
       }
     }
 
-    // Pluie fine inclinée
+    // Pluie fine glaciale
     fxCtx.strokeStyle = 'rgba(166, 174, 182, 0.20)';
     fxCtx.lineWidth = 0.6;
     fxCtx.beginPath();
@@ -1373,19 +1864,13 @@
     }
     fxCtx.stroke();
 
-    // Ronces naturelles fines qui se faufilent lentement et referment l'écran
-    const stageBase = [0.14, 0.40, 0.76, 0.96][state.stage];
-    const smoothGrowth = stageBase * (0.55 + 0.45 * state.stageProgress) + state.creepTimer * 0.14;
-    drawCreepingBrambles(timeSec, Math.min(1, smoothGrowth), mx, my);
-
-    // Arborescence vivante qui pousse au 3e clic
-    if (state.stage === 3) {
-      drawGrowingArborescence(timeSec, state.treeGrowth);
-    }
+    // Ronces intérieures qui rampent lentement à mesure qu'on s'enfonce vers elle
+    const totalGrowth = Math.min(1, state.brambleSmooth + state.creepTimer * 0.08);
+    drawCreepingBrambles(timeSec, totalGrowth, mx, my);
   }
 
   /* =========================================================================
-     8. ÉVÉNEMENTS & LANCEMENT
+     9. ÉVÉNEMENTS & DÉMARRAGE
      ========================================================================= */
   window.addEventListener('pointermove', (e) => {
     const nx = e.clientX / window.innerWidth;
@@ -1397,12 +1882,15 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'm' || e.key === 'M') toggleMute();
+    if (e.key === 'Escape' && state.uiHidden) setUiHidden(false);
   });
 
-  stageTrigger.addEventListener('click', (e) => {
-    e.stopPropagation();
-    advanceStage();
-  });
+  enterBtn.addEventListener('click', startExperience);
+  btnMute.addEventListener('click', toggleMute);
+  btnHideUi.addEventListener('click', () => setUiHidden(true));
+  btnRestoreUi.addEventListener('click', () => setUiHidden(false));
+  btnOtherPath.addEventListener('click', () => navigateToNode('threshold'));
+  btnStay.addEventListener('click', () => setUiHidden(true));
 
   initWebGL();
   initAtmosphere();
