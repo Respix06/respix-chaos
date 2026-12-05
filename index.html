@@ -3,33 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>respix</title>
+  <title>respix // brume</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <!-- Monde 3D volumétrique basse résolution PS1/PS2 (eau, brume, forêt, silhouette lointaine, tramage) -->
+  <!-- Monde 3D WebGL PS1/PS2 (ville, forêt, campagne, textures, fantômes, eau & brume) -->
   <canvas id="gl-canvas" aria-hidden="true"></canvas>
 
-  <!-- Pluie fine, pétales sombres, ronces naturelles lentes & arborescence finale -->
+  <!-- Pluie, ondulations, cendres, pétales sombres & ronces intérieures rampantes -->
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <div id="crt-veil" aria-hidden="true"></div>
 
-  <!-- Brefs échos de tes propres mots révélés dans le faisceau aux étapes 1 et 2 -->
-  <div id="echo-layer" aria-live="polite"></div>
+  <!-- En-tête discret : lieu actuel, mémoire des chemins & contrôles audio -->
+  <header id="top-bar" class="hidden">
+    <div id="location-meta">
+      <span id="location-index">00</span>
+      <span id="location-name">LE SEUIL</span>
+    </div>
+    <div id="top-controls">
+      <span id="memory-count" title="Lieux traversés">1 / 10</span>
+      <button id="btn-mute" type="button" aria-label="Couper ou remettre le son">SON : ON</button>
+      <button id="btn-hide-ui" type="button" aria-label="Masquer l'interface">VOIR</button>
+    </div>
+  </header>
 
-  <!-- Arborescence finale du 3e clic : uniquement ton texte personnel -->
-  <section id="arborescence-overlay" class="hidden" aria-label="Texte final">
-    <div id="verse-field"></div>
+  <!-- Fragments d'ambiance cachés dans la brume (révélés au faisceau de la souris) -->
+  <div id="whisper-layer" aria-live="polite"></div>
+
+  <!-- Écran d'ouverture minimaliste -->
+  <section id="entry-screen">
+    <button id="enter-btn" type="button">
+      <span class="entry-ring"></span>
+      <span class="entry-label">ENTRER</span>
+    </button>
   </section>
 
-  <!-- Déclencheur minimaliste des 3 étapes -->
-  <div id="trigger-wrap">
-    <button id="stage-trigger" type="button" aria-label="Avancer">
-      <span class="trigger-ring"></span>
-      <span class="trigger-mark">·</span>
-    </button>
-  </div>
+  <!-- Pensée brève de la scène courante + choix d'embranchements -->
+  <section id="narrative-dock" class="hidden" aria-live="polite">
+    <p id="scene-thought"></p>
+    <nav id="choice-list" aria-label="Chemins disponibles"></nav>
+  </section>
+
+  <!-- Convergence intérieure finale : ton texte personnel, sans arbre -->
+  <section id="final-sanctuary" class="hidden" aria-label="Texte personnel">
+    <div id="final-text-flow"></div>
+    <div id="final-actions">
+      <button id="btn-other-path" type="button">Emprunter un autre chemin</button>
+      <button id="btn-stay" type="button">Rester dans la brume</button>
+    </div>
+  </section>
+
+  <!-- Bouton de rappel discret lorsque l'interface est masquée -->
+  <button id="btn-restore-ui" class="hidden" type="button">·</button>
 
   <!-- Pistes audio locales conservées -->
   <audio id="audio-joji" src="./assets/joji-gimme-love.mp3" loop preload="auto"></audio>
