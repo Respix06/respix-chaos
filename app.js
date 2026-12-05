@@ -2,8 +2,127 @@
   'use strict';
 
   /* =========================================================================
-     1. TEXTE PERSONNEL CORRIGÉ & POINTS D'EXPLORATION DANS LA BRUME
+     1. SOURCES PHOTOGRAPHIQUES RÉELLES, CADRAGES & LORE DES UNIVERS
      ========================================================================= */
+  const IMAGE_DEFS = {
+    silentCart: {
+      src: './assets/silent-hill-cart.jpg',
+      focus: [0.50, 0.62],
+      zoom: 1.05,
+      rotate90CCW: false
+    },
+    womanFountain: {
+      src: './assets/silent-hill-fountain.jpg',
+      focus: [0.48, 0.50],
+      zoom: 1.04,
+      rotate90CCW: false
+    },
+    eliot: {
+      src: './assets/eliot-mr-robot.jpg',
+      focus: [0.50, 0.46],
+      zoom: 1.12,
+      rotate90CCW: false
+    },
+    finnRain: {
+      src: './assets/finn-and-jake.jpg',
+      focus: [0.50, 0.68],
+      zoom: 1.05,
+      rotate90CCW: false
+    },
+    gregRoots: {
+      src: './assets/greg-over-the-garden-wall.jpg',
+      focus: [0.36, 0.52],
+      zoom: 1.06,
+      rotate90CCW: false
+    },
+    womanForest: {
+      // Redressement automatique -90° pour que la femme soit debout dans la clairière
+      src: './assets/project-zero-2.jpg',
+      focus: [0.50, 0.50],
+      zoom: 1.04,
+      rotate90CCW: true
+    },
+    will: {
+      src: './assets/will-hannibal.jpg',
+      focus: [0.50, 0.44],
+      zoom: 1.06,
+      rotate90CCW: false
+    },
+    lifeStrange: {
+      src: './assets/life-is-strange.jpg',
+      focus: [0.52, 0.50],
+      zoom: 1.04,
+      rotate90CCW: false
+    }
+  };
+
+  // Répartition des 4 couches photographiques fusionnées par étape
+  const STAGE_SETS = {
+    0: {
+      keys: ['silentCart', 'womanFountain', 'eliot', 'finnRain'],
+      weights: [0.72, 0.64, 0.14, 0.12],
+      anomalies: []
+    },
+    1: {
+      keys: ['silentCart', 'womanFountain', 'eliot', 'finnRain'],
+      weights: [0.68, 0.78, 0.34, 0.36],
+      anomalies: [
+        {
+          slot: 0, nx: 0.20, ny: 0.32,
+          tag: 'TOLUCA OVERLOOK // SILENT HILL 2',
+          whisper: "La portière est restée ouverte sur la brume. Dans mes rêves agités, je vois encore cette ville."
+        },
+        {
+          slot: 1, nx: 0.76, ny: 0.34,
+          tag: 'ROSEWATER FOUNTAIN // SOUVENIR',
+          whisper: "Assise près des fleurs sombres, elle tourne le dos. Impossible de savoir si elle attend ou si elle s'efface."
+        },
+        {
+          slot: 2, nx: 0.24, ny: 0.71,
+          tag: 'RAME DE NUIT // MR. ROBOT',
+          whisper: "Sous la capuche, tout vire au noir et gris. Parler au silence reste la seule manière de ne pas sombrer."
+        },
+        {
+          slot: 3, nx: 0.74, ny: 0.70,
+          tag: 'SOUS LES RACINES // PLUIE FROIDE',
+          whisper: "Assis au bord de l'eau grise pendant que l'averse efface le temps et que les racines s'épaississent."
+        }
+      ]
+    },
+    2: {
+      keys: ['gregRoots', 'womanForest', 'will', 'lifeStrange'],
+      weights: [0.56, 0.84, 0.44, 0.54],
+      anomalies: [
+        {
+          slot: 0, nx: 0.22, ny: 0.30,
+          tag: 'BOIS D’EDELWOOD // OVER THE GARDEN WALL',
+          whisper: "Les ronces et les feuilles mortes enserrent doucement le visage. Le sommeil promet la paix au fond du noir."
+        },
+        {
+          slot: 1, nx: 0.74, ny: 0.34,
+          tag: 'CLAIRIÈRE DE MINUIT // PROJECT ZERO II',
+          whisper: "Entre les arbres noirs, l'objectif capte sa robe pâle un instant avant qu'elle ne se dissolve plus loin."
+        },
+        {
+          slot: 2, nx: 0.24, ny: 0.70,
+          tag: 'HORLOGE BRISÉE // HANNIBAL',
+          whisper: "La fièvre efface les heures et les visages. Tout se mélange entre empathie, vertige et obscurité."
+        },
+        {
+          slot: 3, nx: 0.75, ny: 0.71,
+          tag: 'LA BICHE DE L’ORAGE // LIFE IS STRANGE',
+          whisper: "Une présence translucide dans la tempête. Tendre la main suffit à la voir disparaître."
+        }
+      ]
+    },
+    3: {
+      keys: ['womanFountain', 'womanForest', 'gregRoots', 'silentCart'],
+      weights: [0.54, 0.56, 0.48, 0.34],
+      anomalies: []
+    }
+  };
+
+  // Texte personnel corrigé disposé dans l'arborescence finale (3e clic)
   const FINAL_VERSE_NODES = [
     {
       tag: 'RACINE I // SOMMEIL',
@@ -32,54 +151,6 @@
     }
   ];
 
-  // Visions dessinées à révéler en passant le curseur dans la brume
-  const STAGE_ANOMALIES = {
-    1: [
-      {
-        nx: 0.22, ny: 0.34,
-        scene: 'silentCart',
-        whisper: "La portière reste entrouverte devant le muret. Au-delà des sapins, le brouillard efface tout."
-      },
-      {
-        nx: 0.76, ny: 0.30,
-        scene: 'womanFountain',
-        whisper: "Assise sur la pierre froide près des fleurs sombres. Elle tourne le dos avant qu'on puisse la retenir."
-      },
-      {
-        nx: 0.27, ny: 0.70,
-        scene: 'eliot',
-        whisper: "Sous la capuche, la vitre du wagon renvoie seulement l'écho vide de la nuit."
-      },
-      {
-        nx: 0.73, ny: 0.69,
-        scene: 'finnRain',
-        whisper: "Sous les racines géantes au bord de l'eau, la pluie tombe sans jamais s'arrêter."
-      }
-    ],
-    2: [
-      {
-        nx: 0.23, ny: 0.28,
-        scene: 'gregRoots',
-        whisper: "Les branches sombres et les feuilles mortes se referment doucement sur le sommeil."
-      },
-      {
-        nx: 0.75, ny: 0.34,
-        scene: 'womanForest',
-        whisper: "Dans la trouée pâle de la forêt noire, sa silhouette s'éloigne encore dans la brume."
-      },
-      {
-        nx: 0.26, ny: 0.69,
-        scene: 'will',
-        whisper: "Dans l'encadrement froid, la fièvre et les ombres de bois s'emmêlent en silence."
-      },
-      {
-        nx: 0.74, ny: 0.70,
-        scene: 'lifeStrange',
-        whisper: "Une biche pâle veille dans la tempête, trop fragile pour résister au matin."
-      }
-    ]
-  };
-
   const STAGE_BUTTON_LABELS = [
     { step: 'ÉTAPE 0 / 3', title: 'ENTRER DANS LA BRUME' },
     { step: 'ÉTAPE 1 / 3', title: 'SONDER LE SOUVENIR' },
@@ -88,11 +159,12 @@
   ];
 
   /* =========================================================================
-     2. CANVAS PIXEL RÉTRO PS1/PS2 (384x216 — FLUIDE SANS LAG)
+     2. INITIALISATION DOUBLE CANVAS (416x234 — ESTHÉTIQUE PS1/PS2 FLUIDE)
      ========================================================================= */
-  const canvas = document.getElementById('world-canvas');
-  // willReadFrequently évite le ralentissement GPU lors du tramage Bayer
-  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  const glCanvas = document.getElementById('gl-canvas');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
   const whisperLayer = document.getElementById('whisper-layer');
   const finalArborescence = document.getElementById('final-arborescence');
   const treeTextContainer = document.getElementById('tree-text-container');
@@ -106,44 +178,42 @@
   const audioPz = document.getElementById('audio-pz');
   const audioClick = document.getElementById('audio-click');
 
-  const W = 384;
-  const H = 216;
-  canvas.width = W;
-  canvas.height = H;
-  ctx.imageSmoothingEnabled = false;
-
-  // Matrice Bayer 4x4 aplatie + table de grain pré-calculée (ultra rapide)
-  const BAYER_LUT = new Int8Array([
-    -15,   1, -11,   5,
-      9,  -7,  13,  -3,
-     -9,   7, -13,   3,
-     15,  -1,  11,  -5
-  ]);
-
-  const NOISE_LUT = new Int8Array(65536);
-  for (let i = 0; i < NOISE_LUT.length; i++) {
-    NOISE_LUT[i] = ((Math.random() - 0.5) * 16) | 0;
-  }
+  const W = 416;
+  const H = 234;
+  glCanvas.width = W;
+  glCanvas.height = H;
+  fxCanvas.width = W;
+  fxCanvas.height = H;
+  fxCtx.imageSmoothingEnabled = false;
 
   const state = {
     stage: 0,
     stageProgress: 0,
     creepTimer: 0,
+    shutterFlash: 0,
     mouseX: 0.5,
     mouseY: 0.5,
     smoothMouseX: 0.5,
     smoothMouseY: 0.5,
     mouseSpeed: 0,
     nearestAnomalyDist: 1,
-    fogSprites: [],
+    nearestAnomaly: null,
+    hoveredVerseIdx: -1,
+    anomalies: [],
     rainDrops: [],
-    fogClouds: [],
     petals: [],
     brambles: [],
-    anomalies: [],
-    // Audio continu
+    // WebGL & Textures
+    gl: null,
+    program: null,
+    uniforms: {},
+    textures: {},
+    fallbackImages: {},
+    // Audio
     audioReady: false,
+    muted: false,
     audioCtx: null,
+    masterGain: null,
     analyser: null,
     freqData: null,
     bassEnergy: 0,
@@ -154,603 +224,446 @@
   };
 
   /* =========================================================================
-     3. SCÈNES PIXEL-ART INVENTÉES (INSPIRÉES DES 8 IMAGES & COULEURS)
-        RENDU VAGUE, ATMOSPHÉRIQUE ET LISIBLE DANS LE BROUILLARD
+     3. MOTEUR WEBGL : FUSION PHOTOGRAPHIQUE, BRUME FBM, ROUGE SOMBRE & BAYER
      ========================================================================= */
-
-  // Utilitaire : dessiner un sapin sombre brumeux (Silent Hill / Life is Strange)
-  function drawPineSilhouette(x, baseY, height, width, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x - 1, baseY - height, 2, height);
-    const tiers = 5;
-    for (let i = 0; i < tiers; i++) {
-      const t = i / tiers;
-      const ty = baseY - height * (0.22 + t * 0.72);
-      const tw = width * (1 - t * 0.65);
-      const th = height * 0.19;
-      ctx.beginPath();
-      ctx.moveTo(x, ty - th);
-      ctx.lineTo(x - tw, ty + 3);
-      ctx.lineTo(x - tw * 0.45, ty + 1);
-      ctx.lineTo(x + tw * 0.45, ty + 1);
-      ctx.lineTo(x + tw, ty + 3);
-      ctx.closePath();
-      ctx.fill();
+  const VERT_SRC = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = aPos * 0.5 + 0.5;
+      gl_Position = vec4(aPos, 0.0, 1.0);
     }
+  `;
+
+  const FRAG_SRC = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+    #else
+      precision mediump float;
+    #endif
+
+    varying vec2 vUv;
+
+    uniform sampler2D uTex0;
+    uniform sampler2D uTex1;
+    uniform sampler2D uTex2;
+    uniform sampler2D uTex3;
+
+    uniform vec4 uTexAspect;
+    uniform vec2 uFocus0;
+    uniform vec2 uFocus1;
+    uniform vec2 uFocus2;
+    uniform vec2 uFocus3;
+    uniform vec4 uZoom;
+
+    uniform vec4 uBaseW;
+    uniform vec2 uAnom0;
+    uniform vec2 uAnom1;
+    uniform vec2 uAnom2;
+    uniform vec2 uAnom3;
+    uniform vec4 uAnomVis;
+
+    uniform vec2 uMouse;
+    uniform vec2 uRes;
+    uniform float uScreenAspect;
+    uniform float uTime;
+    uniform float uBass;
+    uniform float uStage;
+    uniform float uFlash;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash(i);
+      float b = hash(i + vec2(1.0, 0.0));
+      float c = hash(i + vec2(0.0, 1.0));
+      float d = hash(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = rot * p * 2.03 + vec2(1.7, 9.2);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    // Matrice de tramage Bayer 4x4 sans tableau (100% compatible WebGL1)
+    float bayer4x4(vec2 pix) {
+      vec2 p2 = mod(floor(pix), 2.0);
+      vec2 p4 = mod(floor(pix * 0.5), 2.0);
+      float b2 = mod(p2.x * 2.0 + p2.y * 3.0, 4.0);
+      float b4 = mod(p4.x * 2.0 + p4.y * 3.0, 4.0);
+      return (b2 * 4.0 + b4) / 16.0 - 0.5;
+    }
+
+    // Recadrage 1:1 sans déformation + micro-dérive onirique
+    vec2 coverUv(vec2 uv, float texAspect, vec2 focus, float zoom, vec2 drift) {
+      vec2 c = (uv - 0.5) / zoom;
+      if (uScreenAspect > texAspect) {
+        c.y *= texAspect / uScreenAspect;
+      } else {
+        c.x *= uScreenAspect / texAspect;
+      }
+      return clamp(c + focus + drift, 0.004, 0.996);
+    }
+
+    // Échantillonnage avec légère aberration chromatique (Project Zero / VHS)
+    vec3 sampleGhost(sampler2D tex, vec2 uv, float shift) {
+      float r = texture2D(tex, clamp(uv + vec2(shift, 0.0), 0.004, 0.996)).r;
+      float g = texture2D(tex, uv).g;
+      float b = texture2D(tex, clamp(uv - vec2(shift, 0.0), 0.004, 0.996)).b;
+      return vec3(r, g, b);
+    }
+
+    // Unification de toutes les photos dans une pellicule sombre (cendre froide + ombre rouge basse)
+    vec3 unifyMood(vec3 col, float crimsonAmt) {
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      float contrastLum = pow(clamp(lum * 1.12, 0.0, 1.0), 1.18);
+
+      // Conserve ~30% des teintes réelles (fleurs pourpres, forêt bleue, feuilles rouille)
+      vec3 mutedReal = mix(vec3(contrastLum), col * 1.05, 0.30);
+
+      // Duotone nocturne : ombre rouge-noir très sourde -> cendre -> lueur lunaire froide
+      vec3 shadowTint = mix(vec3(0.05, 0.025, 0.032), vec3(0.15, 0.024, 0.036), crimsonAmt);
+      vec3 midTint    = vec3(0.32, 0.30, 0.34);
+      vec3 highTint   = vec3(0.76, 0.81, 0.86);
+
+      vec3 graded = mix(shadowTint, midTint, smoothstep(0.04, 0.48, contrastLum));
+      graded = mix(graded, highTint, smoothstep(0.45, 0.96, contrastLum));
+
+      return mix(graded, mutedReal, 0.38);
+    }
+
+    void main() {
+      // Coordonnées (0,0) haut-gauche -> (1,1) bas-droite alignées sur la souris et le DOM
+      vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+      vec2 aspectVec = vec2(uScreenAspect, 1.0);
+
+      // Brouillard FBM multicouche animé lentement
+      float fogA = fbm(uv * vec2(3.1, 2.2) + vec2(uTime * 0.026, -uTime * 0.012));
+      float fogB = fbm(uv * vec2(5.4, 4.0) - vec2(uTime * 0.035, uTime * 0.018));
+      float fogField = fogA * 0.65 + fogB * 0.35;
+
+      // Halo de perception autour du curseur (Camera Obscura / lampe dans la brume)
+      float mouseDist = length((uv - uMouse) * aspectVec);
+      float lantern = exp(-mouseDist * mouseDist * 10.5);
+      float wideGlow = exp(-mouseDist * mouseDist * 2.8);
+
+      // Distorsion optique très subtile liée à la brume et aux basses
+      float chroma = 0.0022 + uBass * 0.0025 + uFlash * 0.012;
+      vec2 drift0 = vec2(sin(uTime * 0.16) * 0.008, cos(uTime * 0.12) * 0.005);
+      vec2 drift1 = vec2(cos(uTime * 0.19) * 0.010, sin(uTime * 0.14) * 0.006);
+      vec2 drift2 = vec2(sin(uTime * 0.13 + 1.4) * 0.008, cos(uTime * 0.17) * 0.006);
+      vec2 drift3 = vec2(cos(uTime * 0.15 + 2.6) * 0.009, sin(uTime * 0.11) * 0.005);
+
+      // Échantillonnage des 4 vraies photos actives
+      vec3 c0 = sampleGhost(uTex0, coverUv(uv, uTexAspect.x, uFocus0, uZoom.x, drift0), chroma);
+      vec3 c1 = sampleGhost(uTex1, coverUv(uv, uTexAspect.y, uFocus1, uZoom.y, drift1), chroma * 1.2);
+      vec3 c2 = sampleGhost(uTex2, coverUv(uv, uTexAspect.z, uFocus2, uZoom.z, drift2), chroma);
+      vec3 c3 = sampleGhost(uTex3, coverUv(uv, uTexAspect.w, uFocus3, uZoom.w, drift3), chroma);
+
+      float crimsonLevel = 0.36 + uStage * 0.16 + uBass * 0.12;
+      c0 = unifyMood(c0, crimsonLevel);
+      c1 = unifyMood(c1, crimsonLevel + 0.08);
+      c2 = unifyMood(c2, crimsonLevel);
+      c3 = unifyMood(c3, crimsonLevel);
+
+      // Masques spatiaux organiques (fusion continue sans aucune bordure rectangulaire)
+      float m0 = smoothstep(0.95, 0.12, length((uv - vec2(0.28, 0.42)) * vec2(1.1, 1.25)) + (fogA - 0.5) * 0.45);
+      float m1 = smoothstep(0.92, 0.08, length((uv - vec2(0.66, 0.46)) * vec2(1.15, 1.15)) + (fogB - 0.5) * 0.42);
+      float m2 = smoothstep(0.85, 0.10, length((uv - vec2(0.26, 0.72)) * vec2(1.2, 1.3)) + (fogB - 0.5) * 0.45);
+      float m3 = smoothstep(0.85, 0.10, length((uv - vec2(0.72, 0.70)) * vec2(1.2, 1.3)) + (fogA - 0.5) * 0.45);
+
+      // En étape 3 (Arborescence), séparation douce gauche/droite des deux femmes derrière l'arbre
+      if (uStage > 2.5) {
+        m0 = smoothstep(0.85, 0.10, length((uv - vec2(0.24, 0.52)) * vec2(1.3, 1.1)) + (fogA - 0.5) * 0.35);
+        m1 = smoothstep(0.85, 0.10, length((uv - vec2(0.76, 0.52)) * vec2(1.3, 1.1)) + (fogB - 0.5) * 0.35);
+        m2 = smoothstep(0.95, 0.18, length((uv - vec2(0.50, 0.62)) * vec2(1.0, 1.1)));
+        m3 = 0.42 * (1.0 - fogA * 0.5);
+      }
+
+      float w0 = m0 * uBaseW.x;
+      float w1 = m1 * uBaseW.y * (0.90 + 0.16 * sin(uTime * 0.55) + uBass * 0.15);
+      float w2 = m2 * uBaseW.z;
+      float w3 = m3 * uBaseW.w;
+
+      float wSum = max(0.001, w0 + w1 + w2 + w3 + 0.45);
+      vec3 baseWorld = (c0 * w0 + c1 * w1 + c2 * w2 + c3 * w3) / wSum;
+
+      // Révélation Camera Obscura des 4 mémoires cachées à l'approche du curseur
+      float d0 = length((uv - uAnom0) * aspectVec);
+      float d1 = length((uv - uAnom1) * aspectVec);
+      float d2 = length((uv - uAnom2) * aspectVec);
+      float d3 = length((uv - uAnom3) * aspectVec);
+
+      float r0 = smoothstep(0.30, 0.04, d0 + (fogB - 0.5) * 0.12) * uAnomVis.x;
+      float r1 = smoothstep(0.30, 0.04, d1 + (fogA - 0.5) * 0.12) * uAnomVis.y;
+      float r2 = smoothstep(0.30, 0.04, d2 + (fogB - 0.5) * 0.12) * uAnomVis.z;
+      float r3 = smoothstep(0.30, 0.04, d3 + (fogA - 0.5) * 0.12) * uAnomVis.w;
+
+      // Recadrage centré sur l'anomalie lors de la révélation au curseur
+      vec3 scene = baseWorld;
+      if (r0 > 0.01) {
+        vec3 p0 = unifyMood(sampleGhost(uTex0, coverUv(uv - (uAnom0 - 0.5) * 0.55, uTexAspect.x, uFocus0, uZoom.x * 1.15, vec2(0.0)), chroma * 1.8), crimsonLevel - 0.08);
+        scene = mix(scene, p0 * 1.28, clamp(r0 * 0.92, 0.0, 0.92));
+      }
+      if (r1 > 0.01) {
+        vec3 p1 = unifyMood(sampleGhost(uTex1, coverUv(uv - (uAnom1 - 0.5) * 0.55, uTexAspect.y, uFocus1, uZoom.y * 1.15, vec2(0.0)), chroma * 1.8), crimsonLevel - 0.05);
+        scene = mix(scene, p1 * 1.32, clamp(r1 * 0.92, 0.0, 0.92));
+      }
+      if (r2 > 0.01) {
+        vec3 p2 = unifyMood(sampleGhost(uTex2, coverUv(uv - (uAnom2 - 0.5) * 0.55, uTexAspect.z, uFocus2, uZoom.z * 1.15, vec2(0.0)), chroma * 1.8), crimsonLevel - 0.08);
+        scene = mix(scene, p2 * 1.28, clamp(r2 * 0.92, 0.0, 0.92));
+      }
+      if (r3 > 0.01) {
+        vec3 p3 = unifyMood(sampleGhost(uTex3, coverUv(uv - (uAnom3 - 0.5) * 0.55, uTexAspect.w, uFocus3, uZoom.w * 1.15, vec2(0.0)), chroma * 1.8), crimsonLevel - 0.08);
+        scene = mix(scene, p3 * 1.28, clamp(r3 * 0.92, 0.0, 0.92));
+      }
+
+      // Éclaircissement sélectif sous la lampe du curseur (perce la brume)
+      scene *= (0.76 + wideGlow * 0.28 + lantern * 0.34);
+
+      // Nappe de brume froide + soupçon de rouge sombre enfoui dans les ombres
+      vec3 coldMist = vec3(0.16, 0.18, 0.20);
+      vec3 crimsonMist = vec3(0.15, 0.028, 0.042);
+      vec3 mistCol = mix(coldMist, crimsonMist, smoothstep(0.32, 0.78, fogB) * (0.45 + uStage * 0.12));
+
+      float fogDensity = (0.34 + fogField * 0.30) * (1.0 - lantern * 0.55) * (1.0 - max(max(r0, r1), max(r2, r3)) * 0.65);
+      scene = mix(scene, mistCol, clamp(fogDensity, 0.08, 0.64));
+
+      // Ambiance rougeâtre très basse en respiration centrale
+      float centerGlow = exp(-length((uv - vec2(0.5, 0.52)) * aspectVec) * 2.1);
+      scene += vec3(0.075, 0.010, 0.016) * centerGlow * (0.75 + uBass * 0.6 + uStage * 0.15);
+
+      // Flash d'obturateur Camera Obscura au clic d'avancement
+      if (uFlash > 0.005) {
+        scene = mix(scene, vec3(0.42, 0.14, 0.18), uFlash * 0.55);
+      }
+
+      // Assombrissement périphérique
+      float vig = smoothstep(1.18, 0.22, length((uv - 0.5) * vec2(1.15, 1.05)));
+      scene *= (0.28 + 0.72 * vig);
+
+      // Grain analogique fin + tramage Bayer 4x4 + quantification PS1/PS2
+      vec2 pix = uv * uRes;
+      float grain = (hash(floor(pix) + fract(uTime * 19.37)) - 0.5) * 0.062;
+      float dither = bayer4x4(pix) * 0.052;
+
+      scene += grain + dither;
+      scene = floor(clamp(scene, 0.0, 1.0) * 26.0 + 0.5) / 26.0;
+
+      gl_FragColor = vec4(scene, 1.0);
+    }
+  `;
+
+  function compileShader(gl, type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
   }
 
-  // 1) SILENT HILL CART : muret, sapins dans la brume, silhouette de dos & voiture portière ouverte
-  function drawSilentHillOverlook(cx, cy, scale, alpha, timeSec) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
+  function initWebGL() {
+    const gl = glCanvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: false
+    });
+    if (!gl) return false;
 
-    // Ciel brumeux gris-ardoise avec léger voile rouge-cendre
-    const sky = ctx.createRadialGradient(0, -18, 8, 0, -8, 120);
-    sky.addColorStop(0, 'rgba(92, 102, 108, 0.55)');
-    sky.addColorStop(0.55, 'rgba(42, 46, 52, 0.35)');
-    sky.addColorStop(1, 'rgba(12, 6, 8, 0)');
-    ctx.fillStyle = sky;
-    ctx.fillRect(-130, -90, 260, 175);
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vs || !fs) return false;
 
-    // Sapins lointains dans le brouillard
-    drawPineSilhouette(-48, 22, 68, 26, 'rgba(16, 22, 24, 0.9)');
-    drawPineSilhouette(38, 22, 54, 20, 'rgba(24, 30, 34, 0.58)');
-    drawPineSilhouette(64, 22, 62, 22, 'rgba(20, 26, 30, 0.68)');
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
 
-    // Muret en pierre sombre + parapet
-    ctx.fillStyle = '#121518';
-    ctx.fillRect(-115, 16, 230, 18);
-    ctx.fillStyle = '#252d30';
-    ctx.fillRect(-115, 34, 230, 7);
+    gl.useProgram(prog);
 
-    // Borne/panneau d'observation à gauche de la silhouette
-    ctx.fillStyle = '#090b0d';
-    ctx.fillRect(-20, 19, 10, 17);
-    ctx.fillStyle = '#394246';
-    ctx.fillRect(-18, 22, 6, 5);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1,  1, -1,  -1, 1,
+      -1,  1,  1, -1,   1, 1
+    ]), gl.STATIC_DRAW);
 
-    // Homme vu de dos regardant la brume
-    const sway = Math.sin(timeSec * 0.7) * 0.6;
-    ctx.fillStyle = '#07080a';
-    ctx.fillRect(28 + sway, 4, 4, 4);   // tête
-    ctx.fillRect(25 + sway, 9, 10, 14); // veste
-    ctx.fillRect(26 + sway, 23, 3, 13); // jambe G
-    ctx.fillRect(31 + sway, 23, 3, 13); // jambe D
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-    // Voiture rétro gris-vert garée en bas à gauche, portière ouverte
-    ctx.fillStyle = '#2d3f42';
-    ctx.beginPath();
-    ctx.moveTo(-84, 52);
-    ctx.lineTo(-42, 45);
-    ctx.lineTo(-22, 54);
-    ctx.lineTo(-10, 68);
-    ctx.lineTo(-62, 74);
-    ctx.lineTo(-86, 62);
-    ctx.closePath();
-    ctx.fill();
-
-    // Toit et pare-brise sombre
-    ctx.fillStyle = '#131b1d';
-    ctx.beginPath();
-    ctx.moveTo(-64, 49);
-    ctx.lineTo(-43, 46);
-    ctx.lineTo(-28, 55);
-    ctx.lineTo(-50, 59);
-    ctx.closePath();
-    ctx.fill();
-
-    // Portière conducteur ouverte
-    ctx.fillStyle = '#1e2c2f';
-    ctx.beginPath();
-    ctx.moveTo(-68, 56);
-    ctx.lineTo(-82, 72);
-    ctx.lineTo(-74, 75);
-    ctx.lineTo(-60, 62);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  // 2) SILENT HILL FOUNTAIN : statue moussue, fontaine brumeuse, FEMME DE DOS & fleurs pourpres
-  function drawWomanFountain(cx, cy, scale, alpha, timeSec) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-
-    // Halo brumeux lavande-gris-rouge derrière la fontaine
-    const mist = ctx.createRadialGradient(0, -14, 10, 0, -6, 105);
-    mist.addColorStop(0, 'rgba(132, 136, 152, 0.56)');
-    mist.addColorStop(0.55, 'rgba(66, 56, 70, 0.34)');
-    mist.addColorStop(1, 'rgba(10, 4, 6, 0)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(-110, -95, 220, 180);
-
-    // Bassins circulaires de la fontaine en pierre sombre
-    ctx.fillStyle = '#22262c';
-    ctx.beginPath();
-    ctx.ellipse(6, 26, 54, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#5d6570';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    ctx.fillStyle = '#12161b';
-    ctx.beginPath();
-    ctx.ellipse(6, 25, 43, 13, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Vasque centrale & lierre retombant
-    ctx.fillStyle = '#383f47';
-    ctx.beginPath();
-    ctx.ellipse(14, 10, 20, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(4, 10, 20, 16);
-
-    // Statue féminine ancienne couverte de mousse
-    ctx.fillStyle = '#73797a';
-    ctx.fillRect(11, -36, 7, 46);      // corps élancé
-    ctx.fillRect(10, -28, 9, 14);      // buste
-    ctx.beginPath();
-    ctx.arc(14.5, -42, 4.2, 0, Math.PI * 2); // tête statue
-    ctx.fill();
-    // Touches de mousse terne sur la pierre
-    ctx.fillStyle = '#3d4c36';
-    ctx.fillRect(12, -32, 5, 5);
-    ctx.fillRect(8, 2, 13, 4);
-
-    // LA FEMME assise sur le rebord gauche, vue de dos (veste bordeaux sombre, jupe noire)
-    const breath = Math.sin(timeSec * 0.9) * 0.5;
-    ctx.fillStyle = '#2d1c19';
-    ctx.beginPath();
-    ctx.arc(-26, 2 + breath, 4.2, 0, Math.PI * 2); // cheveux au carré
-    ctx.fill();
-
-    ctx.fillStyle = '#5c1824'; // veste bordeaux/pourpre fané
-    ctx.beginPath();
-    ctx.moveTo(-31, 7 + breath);
-    ctx.lineTo(-21, 7 + breath);
-    ctx.lineTo(-23, 20 + breath);
-    ctx.lineTo(-32, 20 + breath);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#17191d'; // jupe & jambes vers la gauche
-    ctx.fillRect(-35, 20, 12, 8);
-    ctx.fillStyle = '#241414';
-    ctx.fillRect(-39, 27, 4, 14);
-    ctx.fillRect(-34, 27, 4, 13);
-
-    // Massif de fleurs rouge cramoisi sombre au premier plan
-    const flowers = [
-      [-64, 50], [-52, 46], [-38, 53], [-20, 56], [-4, 51],
-      [14, 55], [32, 49], [48, 54], [-58, 38], [22, 44]
+    const names = [
+      'uTex0', 'uTex1', 'uTex2', 'uTex3',
+      'uTexAspect', 'uFocus0', 'uFocus1', 'uFocus2', 'uFocus3', 'uZoom',
+      'uBaseW', 'uAnom0', 'uAnom1', 'uAnom2', 'uAnom3', 'uAnomVis',
+      'uMouse', 'uRes', 'uScreenAspect', 'uTime', 'uBass', 'uStage', 'uFlash'
     ];
-    for (let i = 0; i < flowers.length; i++) {
-      const [fx, fy] = flowers[i];
-      ctx.fillStyle = '#151c16';
-      ctx.fillRect(fx - 4, fy - 2, 9, 6);
-      ctx.fillStyle = i % 2 === 0 ? '#781427' : '#520d1a';
-      ctx.fillRect(fx - 2, fy - 3, 4, 3);
-      ctx.fillStyle = '#a3263d';
-      ctx.fillRect(fx - 1, fy - 2, 2, 1.5);
+    for (const n of names) {
+      state.uniforms[n] = gl.getUniformLocation(prog, n);
     }
 
-    ctx.restore();
+    gl.uniform1i(state.uniforms.uTex0, 0);
+    gl.uniform1i(state.uniforms.uTex1, 1);
+    gl.uniform1i(state.uniforms.uTex2, 2);
+    gl.uniform1i(state.uniforms.uTex3, 3);
+    gl.uniform2f(state.uniforms.uRes, W, H);
+
+    state.gl = gl;
+    state.program = prog;
+    return true;
   }
 
-  // 3) PROJECT ZERO 2 : forêt nocturne étouffante + trouée bleutée + FEMME DE DOS en robe pâle
-  function drawWomanForest(cx, cy, scale, alpha, timeSec) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-
-    // Clairière bleutée glaciale entre les arbres noirs
-    const clearing = ctx.createRadialGradient(4, -6, 6, 4, -4, 72);
-    clearing.addColorStop(0, 'rgba(116, 138, 162, 0.62)');
-    clearing.addColorStop(0.55, 'rgba(34, 46, 64, 0.36)');
-    clearing.addColorStop(1, 'rgba(5, 6, 12, 0)');
-    ctx.fillStyle = clearing;
-    ctx.fillRect(-90, -80, 180, 160);
-
-    // Troncs et branches noirs enserrant la clairière
-    ctx.fillStyle = '#07080e';
-    ctx.fillRect(-72, -78, 18, 156);
-    ctx.fillRect(-46, -78, 10, 156);
-    ctx.fillRect(42, -78, 12, 156);
-    ctx.fillRect(60, -78, 22, 156);
-    // Feuillage sombre voûté en haut
-    ctx.beginPath();
-    ctx.ellipse(-28, -58, 45, 24, 0.25, 0, Math.PI * 2);
-    ctx.ellipse(32, -56, 46, 26, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-
-    // LA FEMME dans la lumière spectrale (robe pâle + haut sombre + longs cheveux noirs)
-    const driftX = Math.sin(timeSec * 0.55) * 2.5;
-    const driftY = Math.cos(timeSec * 0.45) * 1.2;
-
-    // Robe pâle vaporeuse
-    ctx.fillStyle = '#b4bdc6';
-    ctx.beginPath();
-    ctx.moveTo(-4 + driftX, 4 + driftY);
-    ctx.lineTo(10 + driftX, 4 + driftY);
-    ctx.lineTo(14 + driftX, 26 + driftY);
-    ctx.lineTo(-8 + driftX, 26 + driftY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Corsage brun-noir & ruban pâle dans le dos
-    ctx.fillStyle = '#24181a';
-    ctx.fillRect(-3 + driftX, -11 + driftY, 12, 15);
-    ctx.fillStyle = '#c8cfd6';
-    ctx.fillRect(1 + driftX, -8 + driftY, 4, 3);
-
-    // Tête & cheveux sombres
-    ctx.fillStyle = '#0d0c12';
-    ctx.beginPath();
-    ctx.arc(3 + driftX, -17 + driftY, 4.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(-1 + driftX, -17 + driftY, 8, 9);
-
-    ctx.restore();
+  function createPlaceholderTexture(gl) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(
+      gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+      new Uint8Array([10, 5, 7, 255])
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return tex;
   }
 
-  // 4) FINN AND JAKE : arbre massif moussu, grandes racines, eau calme & 2 petites silhouettes sous la pluie
-  function drawRootTreeRain(cx, cy, scale, alpha) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
+  function loadAllTextures() {
+    const gl = state.gl;
+    for (const [key, def] of Object.entries(IMAGE_DEFS)) {
+      const entry = {
+        tex: gl ? createPlaceholderTexture(gl) : null,
+        aspect: 1.0,
+        ready: false
+      };
+      state.textures[key] = entry;
 
-    // Fond vert-gris pluvieux désaturé
-    const sky = ctx.createRadialGradient(0, -10, 10, 0, 0, 95);
-    sky.addColorStop(0, 'rgba(62, 74, 70, 0.52)');
-    sky.addColorStop(0.6, 'rgba(28, 34, 33, 0.34)');
-    sky.addColorStop(1, 'rgba(8, 5, 6, 0)');
-    ctx.fillStyle = sky;
-    ctx.fillRect(-95, -80, 190, 155);
+      const img = new Image();
+      img.onload = () => {
+        let source = img;
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
 
-    // Masse de feuillage et tronc énorme couvert de mousse
-    ctx.fillStyle = '#263327';
-    ctx.beginPath();
-    ctx.moveTo(-10, -56);
-    ctx.lineTo(68, -44);
-    ctx.lineTo(72, 34);
-    ctx.lineTo(-68, 34);
-    ctx.lineTo(-22, -14);
-    ctx.closePath();
-    ctx.fill();
+        // Redressement automatique pour project-zero-2.jpg (-90° anti-horaire)
+        if (def.rotate90CCW) {
+          const rotCanvas = document.createElement('canvas');
+          rotCanvas.width = h;
+          rotCanvas.height = w;
+          const rctx = rotCanvas.getContext('2d');
+          rctx.translate(rotCanvas.width * 0.5, rotCanvas.height * 0.5);
+          rctx.rotate(-Math.PI / 2);
+          rctx.drawImage(img, -w * 0.5, -h * 0.5);
+          source = rotCanvas;
+          const tmp = w;
+          w = h;
+          h = tmp;
+        }
 
-    // Grandes racines sombres plongeant vers la berge
-    ctx.strokeStyle = '#141a15';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(22, -4); ctx.quadraticCurveTo(-18, 12, -62, 26);
-    ctx.moveTo(32, 4);  ctx.quadraticCurveTo(4, 18, -32, 32);
-    ctx.moveTo(42, 10); ctx.quadraticCurveTo(28, 22, 12, 34);
-    ctx.stroke();
+        entry.aspect = w / Math.max(1, h);
+        entry.ready = true;
+        state.fallbackImages[key] = source;
 
-    // Petites fleurs pâles fanées haut dans l'arbre
-    ctx.fillStyle = '#9e6b64';
-    ctx.fillRect(0, -40, 3, 2);
-    ctx.fillRect(10, -48, 3, 2);
-    ctx.fillRect(-6, -32, 2, 2);
-
-    // Eau sombre calme et berge pâle
-    ctx.fillStyle = '#403c42';
-    ctx.fillRect(-82, 34, 164, 34);
-    ctx.fillStyle = '#7c8284';
-    ctx.fillRect(-68, 33, 136, 2);
-
-    // Deux petites silhouettes solitaires assises au bord de l'eau (désaturées pour coller au thème)
-    ctx.fillStyle = '#9a8458'; // silhouette gauche (cheveux longs ternes)
-    ctx.fillRect(-6, 16, 8, 9);
-    ctx.fillStyle = '#33455c';
-    ctx.fillRect(-5, 25, 6, 8);
-
-    ctx.fillStyle = '#8a723b'; // petite silhouette droite assise
-    ctx.fillRect(14, 21, 7, 11);
-
-    ctx.restore();
+        if (gl && entry.tex) {
+          gl.bindTexture(gl.TEXTURE_2D, entry.tex);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        }
+      };
+      img.src = def.src;
+    }
   }
 
-  // 5) ELIOT MR ROBOT : intérieur de métro froid, vitre arrondie & silhouette à capuche dans l'ombre
-  function drawEliotSubway(cx, cy, scale, alpha) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
+  function renderWebGL(timeSec) {
+    const gl = state.gl;
+    if (!gl) return;
 
-    // Halo blafard verdâtre-gris de rame nocturne
-    const glow = ctx.createRadialGradient(0, -8, 6, 0, 0, 82);
-    glow.addColorStop(0, 'rgba(84, 92, 86, 0.5)');
-    glow.addColorStop(0.65, 'rgba(30, 34, 32, 0.3)');
-    glow.addColorStop(1, 'rgba(8, 4, 5, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(-85, -75, 170, 150);
+    const set = STAGE_SETS[state.stage];
+    const keys = set.keys;
+    const u = state.uniforms;
 
-    // Cadre de fenêtre de métro + barre verticale métallique
-    ctx.strokeStyle = '#4c5450';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(-44, -44, 88, 56);
-    ctx.fillStyle = '#3b423f';
-    ctx.fillRect(-56, -68, 4, 136);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(state.program);
 
-    // Silhouette large à capuche noire
-    ctx.fillStyle = '#070708';
-    ctx.beginPath();
-    ctx.moveTo(-42, 62);
-    ctx.lineTo(-34, 10);
-    ctx.quadraticCurveTo(-18, -2, -16, -24);
-    ctx.quadraticCurveTo(0, -48, 18, -24);
-    ctx.quadraticCurveTo(22, -2, 38, 12);
-    ctx.lineTo(44, 62);
-    ctx.closePath();
-    ctx.fill();
-
-    // Visage pâle baissé dans l'ombre de la capuche
-    ctx.fillStyle = '#5a564f';
-    ctx.beginPath();
-    ctx.ellipse(1, -14, 11, 15, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cernes et yeux sombres baissés
-    ctx.fillStyle = '#141212';
-    ctx.fillRect(-6, -18, 5, 3);
-    ctx.fillRect(3, -18, 5, 3);
-    ctx.fillRect(-3, -6, 7, 1.5);
-
-    ctx.restore();
-  }
-
-  // 6) WILL HANNIBAL : porte sombre cyan-gris, silhouette recroquevillée & bois de cerf fantomatiques
-  function drawWillAntlers(cx, cy, scale, alpha, timeSec) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-
-    // Pénombre froide vert-cyan / rouge très sourd
-    const room = ctx.createRadialGradient(0, -6, 6, 0, 0, 86);
-    room.addColorStop(0, 'rgba(64, 82, 82, 0.52)');
-    room.addColorStop(0.6, 'rgba(24, 30, 32, 0.34)');
-    room.addColorStop(1, 'rgba(8, 4, 5, 0)');
-    ctx.fillStyle = room;
-    ctx.fillRect(-85, -75, 170, 150);
-
-    // Encadrement de porte pâle en arrière-plan
-    ctx.strokeStyle = 'rgba(110, 124, 120, 0.28)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-48, -62, 96, 124);
-
-    // Bois de cerf sombres spectraux s'élevant derrière la tête (écho Hannibal)
-    const sway = Math.sin(timeSec * 0.6) * 1.5;
-    ctx.strokeStyle = 'rgba(12, 8, 10, 0.78)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    // Bois gauche
-    ctx.moveTo(-8, -22); ctx.quadraticCurveTo(-30, -34, -44 + sway, -58);
-    ctx.moveTo(-24, -34); ctx.lineTo(-22, -52);
-    ctx.moveTo(-34, -44); ctx.lineTo(-50 + sway, -46);
-    // Bois droit
-    ctx.moveTo(8, -22); ctx.quadraticCurveTo(30, -34, 44 - sway, -58);
-    ctx.moveTo(24, -34); ctx.lineTo(22, -52);
-    ctx.moveTo(34, -44); ctx.lineTo(50 - sway, -46);
-    ctx.stroke();
-
-    // Silhouette recroquevillée serrant ses bras
-    ctx.fillStyle = '#1b2626';
-    ctx.beginPath();
-    ctx.ellipse(0, 24, 38, 28, 0, Math.PI, Math.PI * 2);
-    ctx.fillRect(-38, 24, 76, 36);
-    ctx.fill();
-
-    // Tête bouclée sombre et visage fiévreux
-    ctx.fillStyle = '#090a0c';
-    ctx.beginPath();
-    ctx.arc(0, -16, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#584e4a';
-    ctx.beginPath();
-    ctx.ellipse(1, -12, 10, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#120e10';
-    ctx.fillRect(-5, -14, 4, 2.5);
-    ctx.fillRect(3, -14, 4, 2.5);
-
-    ctx.restore();
-  }
-
-  // 7) LIFE IS STRANGE DEER : tourbillon d'orage, sapin, biche spectrale pâle & main tendue
-  function drawSpectralDeer(cx, cy, scale, alpha, timeSec) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-
-    // Ciel d'orage tourbillonnant froid
-    const storm = ctx.createRadialGradient(10, -18, 6, 0, -4, 96);
-    storm.addColorStop(0, 'rgba(165, 174, 186, 0.56)');
-    storm.addColorStop(0.5, 'rgba(72, 78, 92, 0.36)');
-    storm.addColorStop(1, 'rgba(10, 5, 8, 0)');
-    ctx.fillStyle = storm;
-    ctx.fillRect(-95, -75, 190, 150);
-
-    // Spirales de nuages
-    ctx.strokeStyle = 'rgba(205, 212, 224, 0.16)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(-18, -36, 38, 0.2, 2.5);
-    ctx.stroke();
-
-    // Sapin noir à droite
-    drawPineSilhouette(64, 52, 94, 24, '#08090c');
-
-    // Biche translucide spectrale au centre-droit
-    const shimmer = 0.65 + Math.sin(timeSec * 1.4) * 0.15;
-    ctx.fillStyle = `rgba(218, 224, 232, ${shimmer})`;
-    // Corps
-    ctx.beginPath();
-    ctx.ellipse(22, 12, 18, 9, -0.08, 0, Math.PI * 2);
-    ctx.fill();
-    // Cou & tête tournée
-    ctx.beginPath();
-    ctx.moveTo(8, 10);
-    ctx.lineTo(1, -10);
-    ctx.lineTo(9, -12);
-    ctx.lineTo(16, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(4, -13, 5, 3.5, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-    // Oreilles
-    ctx.fillRect(0, -21, 2, 7);
-    ctx.fillRect(6, -21, 2, 7);
-    // Pattes fines
-    ctx.fillRect(10, 18, 2.2, 24);
-    ctx.fillRect(16, 19, 2.2, 23);
-    ctx.fillRect(29, 18, 2.2, 24);
-    ctx.fillRect(35, 17, 2.2, 25);
-
-    // Silhouette noire au premier plan à gauche levant la main vers la biche
-    ctx.fillStyle = '#070507';
-    ctx.beginPath();
-    ctx.arc(-36, -12, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-64, 62);
-    ctx.lineTo(-50, 2);
-    ctx.lineTo(-24, 4);
-    ctx.lineTo(-14, -4); // main tendue
-    ctx.lineTo(-12, 2);
-    ctx.lineTo(-24, 18);
-    ctx.lineTo(-22, 62);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  // 8) OVER THE GARDEN WALL : silhouette endormie enserrée par des branches d'Edelwood & feuilles rouille
-  function drawEdelwoodSubmersion(cx, cy, scale, alpha, timeSec) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-
-    // Halo brumeux blafard dans les ténèbres
-    const halo = ctx.createRadialGradient(-8, 0, 8, 0, 0, 82);
-    halo.addColorStop(0, 'rgba(130, 128, 120, 0.48)');
-    halo.addColorStop(0.55, 'rgba(42, 34, 34, 0.3)');
-    halo.addColorStop(1, 'rgba(6, 3, 4, 0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(-85, -75, 170, 150);
-
-    // Visage pâle endormi aux yeux clos
-    ctx.fillStyle = '#9e9b8b';
-    ctx.beginPath();
-    ctx.ellipse(-10, 6, 22, 19, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Yeux fermés tristes
-    ctx.strokeStyle = '#241c1a';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-22, 5); ctx.lineTo(-13, 6);
-    ctx.moveTo(-5, 6);  ctx.lineTo(4, 5);
-    ctx.arc(-10, 17, 4, Math.PI * 1.15, Math.PI * 1.85);
-    ctx.stroke();
-
-    // Branches brun-rouge sombre d'Edelwood s'enroulant devant le visage
-    const sway = Math.sin(timeSec * 0.5) * 1.4;
-    ctx.strokeStyle = '#3b1c19';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(-42, 46); ctx.quadraticCurveTo(-24, 14, -28 + sway, -34);
-    ctx.moveTo(-36, 48); ctx.quadraticCurveTo(-6, 18, 6 + sway, -28);
-    ctx.moveTo(-26, 48); ctx.quadraticCurveTo(14, 24, 30 + sway, -12);
-    ctx.stroke();
-
-    // Feuilles d'automne rouge sombre / rouille
-    const leaves = [
-      [-28 + sway, -34], [-10 + sway, -28], [8 + sway, -28], [26 + sway, -16], [34 + sway, -6]
-    ];
-    ctx.fillStyle = '#7c241d';
-    for (const [lx, ly] of leaves) {
-      ctx.beginPath();
-      ctx.ellipse(lx, ly, 4.5, 2.5, -0.4, 0, Math.PI * 2);
-      ctx.fill();
+    const aspects = [1, 1, 1, 1];
+    const zooms = [1, 1, 1, 1];
+    for (let i = 0; i < 4; i++) {
+      const key = keys[i];
+      const texEntry = state.textures[key];
+      const def = IMAGE_DEFS[key];
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, texEntry.tex);
+      aspects[i] = texEntry.aspect;
+      zooms[i] = def.zoom;
     }
 
-    // Sève noire coulant lentement
-    ctx.fillStyle = '#080506';
-    ctx.fillRect(-20 + sway, -22, 2, 7);
-    ctx.fillRect(14 + sway, -14, 2, 8);
+    gl.uniform4f(u.uTexAspect, aspects[0], aspects[1], aspects[2], aspects[3]);
+    gl.uniform2f(u.uFocus0, IMAGE_DEFS[keys[0]].focus[0], IMAGE_DEFS[keys[0]].focus[1]);
+    gl.uniform2f(u.uFocus1, IMAGE_DEFS[keys[1]].focus[0], IMAGE_DEFS[keys[1]].focus[1]);
+    gl.uniform2f(u.uFocus2, IMAGE_DEFS[keys[2]].focus[0], IMAGE_DEFS[keys[2]].focus[1]);
+    gl.uniform2f(u.uFocus3, IMAGE_DEFS[keys[3]].focus[0], IMAGE_DEFS[keys[3]].focus[1]);
+    gl.uniform4f(u.uZoom, zooms[0], zooms[1], zooms[2], zooms[3]);
 
-    ctx.restore();
-  }
+    gl.uniform4f(u.uBaseW, set.weights[0], set.weights[1], set.weights[2], set.weights[3]);
 
-  function drawSceneByKey(key, cx, cy, scale, alpha, timeSec) {
-    switch (key) {
-      case 'silentCart':    drawSilentHillOverlook(cx, cy, scale, alpha, timeSec); break;
-      case 'womanFountain': drawWomanFountain(cx, cy, scale, alpha, timeSec); break;
-      case 'womanForest':   drawWomanForest(cx, cy, scale, alpha, timeSec); break;
-      case 'finnRain':      drawRootTreeRain(cx, cy, scale, alpha); break;
-      case 'eliot':         drawEliotSubway(cx, cy, scale, alpha); break;
-      case 'will':          drawWillAntlers(cx, cy, scale, alpha, timeSec); break;
-      case 'lifeStrange':   drawSpectralDeer(cx, cy, scale, alpha, timeSec); break;
-      case 'gregRoots':     drawEdelwoodSubmersion(cx, cy, scale, alpha, timeSec); break;
-      default: break;
+    const aPos = [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
+    const aVis = [0, 0, 0, 0];
+    for (let i = 0; i < state.anomalies.length && i < 4; i++) {
+      const an = state.anomalies[i];
+      aPos[an.slot] = [an.nx, an.ny];
+      aVis[an.slot] = an.visibility;
     }
+
+    gl.uniform2f(u.uAnom0, aPos[0][0], aPos[0][1]);
+    gl.uniform2f(u.uAnom1, aPos[1][0], aPos[1][1]);
+    gl.uniform2f(u.uAnom2, aPos[2][0], aPos[2][1]);
+    gl.uniform2f(u.uAnom3, aPos[3][0], aPos[3][1]);
+    gl.uniform4f(u.uAnomVis, aVis[0], aVis[1], aVis[2], aVis[3]);
+
+    gl.uniform2f(u.uMouse, state.smoothMouseX, state.smoothMouseY);
+    gl.uniform1f(u.uScreenAspect, window.innerWidth / Math.max(1, window.innerHeight));
+    gl.uniform1f(u.uTime, timeSec);
+    gl.uniform1f(u.uBass, state.bassEnergy);
+    gl.uniform1f(u.uStage, state.stage);
+    gl.uniform1f(u.uFlash, state.shutterFlash);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
   /* =========================================================================
-     4. ATMOSPHÈRE, BRUME ROUGEÂTRE BASSE & RONCES NATURELLES LENTES
+     4. SURCOUCHE FX (RONCES NATURELLES LENTES, PLUIE, VISEUR & ARBRE FINAL)
      ========================================================================= */
-  function createFogSprite(r, g, b, peakAlpha) {
-    const size = 96;
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const fctx = c.getContext('2d');
-    const grad = fctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-    grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${peakAlpha})`);
-    grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, ${peakAlpha * 0.4})`);
-    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-    fctx.fillStyle = grad;
-    fctx.fillRect(0, 0, size, size);
-    return c;
-  }
-
   function initAtmosphere() {
-    state.fogSprites = [
-      createFogSprite(46, 52, 56, 0.24), // brume froide cendre
-      createFogSprite(76, 18, 24, 0.16)  // brume rouge sombre très basse
-    ];
-
     state.rainDrops = Array.from({ length: 85 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       len: 4 + Math.random() * 8,
-      speed: 85 + Math.random() * 95,
-      drift: -14 - Math.random() * 10
+      speed: 88 + Math.random() * 96,
+      drift: -15 - Math.random() * 10
     }));
 
-    state.fogClouds = Array.from({ length: 14 }, (_, i) => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      size: 110 + Math.random() * 130,
-      vx: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 6),
-      vy: (Math.random() - 0.5) * 2,
-      spriteIdx: i % 3 === 0 ? 1 : 0,
-      alpha: 0.32 + (i % 3) * 0.12
-    }));
-
-    state.petals = Array.from({ length: 16 }, () => ({
+    state.petals = Array.from({ length: 18 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       vx: -5 - Math.random() * 7,
@@ -763,13 +676,13 @@
 
   function generateNaturalBrambles() {
     state.brambles = [];
-    const total = 24;
+    const total = 26;
 
     for (let i = 0; i < total; i++) {
       const edge = i % 4;
       let sx, sy, baseAngle;
       if (edge === 0) {
-        sx = (i / total) * W + (Math.random() - 0.5) * 35;
+        sx = (i / total) * W + (Math.random() - 0.5) * 32;
         sy = -3;
         baseAngle = Math.PI / 2 + (Math.random() - 0.5) * 0.55;
       } else if (edge === 1) {
@@ -787,12 +700,12 @@
       }
 
       const segments = 16;
-      const totalLen = 78 + Math.random() * 115;
+      const totalLen = 84 + Math.random() * 124;
       const stepLen = totalLen / segments;
       const nodes = [];
       let ang = baseAngle;
       const driftA = (Math.random() - 0.5) * 0.16;
-      const freq = 0.35 + Math.random() * 0.3;
+      const freq = 0.34 + Math.random() * 0.32;
       const phase = Math.random() * Math.PI * 2;
 
       for (let s = 0; s <= segments; s++) {
@@ -813,8 +726,8 @@
         sx,
         sy,
         nodes,
-        baseWidth: 1.5 + Math.random() * 1.6,
-        swaySpeed: 0.2 + Math.random() * 0.2,
+        baseWidth: 1.45 + Math.random() * 1.65,
+        swaySpeed: 0.18 + Math.random() * 0.18,
         swayPhase: Math.random() * Math.PI * 2,
         delay: Math.random() * 0.28
       });
@@ -822,8 +735,8 @@
   }
 
   function drawCreepingBrambles(timeSec, globalGrowth, mx, my) {
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    fxCtx.lineCap = 'round';
+    fxCtx.lineJoin = 'round';
 
     for (let i = 0; i < state.brambles.length; i++) {
       const b = state.brambles[i];
@@ -836,7 +749,7 @@
 
       let x = b.sx;
       let y = b.sy;
-      const slowBreath = Math.sin(timeSec * b.swaySpeed + b.swayPhase) * 0.05;
+      const slowBreath = Math.sin(timeSec * b.swaySpeed + b.swayPhase) * 0.048;
 
       const ptsX = [x];
       const ptsY = [y];
@@ -851,10 +764,10 @@
           const dx = mx - x;
           const dy = my - y;
           const dist2 = dx * dx + dy * dy;
-          if (dist2 < 5200 && dist2 > 48) {
+          if (dist2 < 4800 && dist2 > 48) {
             const targetA = Math.atan2(dy, dx);
             const diff = Math.atan2(Math.sin(targetA - a), Math.cos(targetA - a));
-            a += diff * 0.055;
+            a += diff * 0.05;
           }
         }
 
@@ -868,36 +781,36 @@
       const count = ptsX.length;
       if (count < 2) continue;
 
-      // Halo d'ombre rouge-noir discret sous chaque ronce
-      ctx.strokeStyle = 'rgba(38, 7, 12, 0.38)';
-      ctx.lineWidth = b.baseWidth + 1.3;
-      ctx.beginPath();
-      ctx.moveTo(ptsX[0], ptsY[0]);
-      for (let k = 1; k < count; k++) ctx.lineTo(ptsX[k], ptsY[k]);
-      ctx.stroke();
+      // Halo d'ombre rouge-noir très bas sous la ronce
+      fxCtx.strokeStyle = 'rgba(42, 7, 13, 0.36)';
+      fxCtx.lineWidth = b.baseWidth + 1.2;
+      fxCtx.beginPath();
+      fxCtx.moveTo(ptsX[0], ptsY[0]);
+      for (let k = 1; k < count; k++) fxCtx.lineTo(ptsX[k], ptsY[k]);
+      fxCtx.stroke();
 
       for (let k = 0; k < count - 1; k++) {
         const t = k / (b.nodes.length - 1);
         const w = Math.max(0.55, b.baseWidth * (1 - t * 0.8));
 
-        ctx.strokeStyle = '#040203';
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(ptsX[k], ptsY[k]);
-        ctx.lineTo(ptsX[k + 1], ptsY[k + 1]);
-        ctx.stroke();
+        fxCtx.strokeStyle = '#040203';
+        fxCtx.lineWidth = w;
+        fxCtx.beginPath();
+        fxCtx.moveTo(ptsX[k], ptsY[k]);
+        fxCtx.lineTo(ptsX[k + 1], ptsY[k + 1]);
+        fxCtx.stroke();
 
         const node = b.nodes[k];
 
         if (node.hasThorn && k < count - 1) {
           const ta = ptsA[k] + node.thornSide * 1.15;
           const tLen = 2.4 + w * 0.8;
-          ctx.lineWidth = 0.65;
-          ctx.strokeStyle = '#0c0305';
-          ctx.beginPath();
-          ctx.moveTo(ptsX[k], ptsY[k]);
-          ctx.lineTo(ptsX[k] + Math.cos(ta) * tLen, ptsY[k] + Math.sin(ta) * tLen);
-          ctx.stroke();
+          fxCtx.lineWidth = 0.65;
+          fxCtx.strokeStyle = '#120306';
+          fxCtx.beginPath();
+          fxCtx.moveTo(ptsX[k], ptsY[k]);
+          fxCtx.lineTo(ptsX[k] + Math.cos(ta) * tLen, ptsY[k] + Math.sin(ta) * tLen);
+          fxCtx.stroke();
         }
 
         if (node.hasFork && k < count - 2) {
@@ -912,20 +825,108 @@
             const ex = mx1 + Math.cos(fa2) * len2;
             const ey = my1 + Math.sin(fa2) * len2;
 
-            ctx.strokeStyle = '#050203';
-            ctx.lineWidth = Math.max(0.45, w * 0.5);
-            ctx.beginPath();
-            ctx.moveTo(ptsX[k], ptsY[k]);
-            ctx.quadraticCurveTo(mx1, my1, ex, ey);
-            ctx.stroke();
+            fxCtx.strokeStyle = '#050203';
+            fxCtx.lineWidth = Math.max(0.45, w * 0.5);
+            fxCtx.beginPath();
+            fxCtx.moveTo(ptsX[k], ptsY[k]);
+            fxCtx.quadraticCurveTo(mx1, my1, ex, ey);
+            fxCtx.stroke();
           }
         }
       }
     }
   }
 
+  function drawCameraObscuraReticle(mx, my, timeSec) {
+    if (state.stage !== 1 && state.stage !== 2) return;
+
+    const lockStrength = Math.max(0, 1 - state.nearestAnomalyDist / 0.24);
+    const radius = 14 - lockStrength * 3 + Math.sin(timeSec * 3.0) * 0.6;
+
+    fxCtx.save();
+    fxCtx.translate(mx, my);
+
+    // Cercle optique très discret (passe de cendre pâle à rouge sourd au verrouillage)
+    fxCtx.strokeStyle = lockStrength > 0.35
+      ? `rgba(176, 48, 66, ${0.22 + lockStrength * 0.48})`
+      : 'rgba(175, 182, 188, 0.20)';
+    fxCtx.lineWidth = 0.8;
+    fxCtx.beginPath();
+    fxCtx.arc(0, 0, radius, 0, Math.PI * 2);
+    fxCtx.stroke();
+
+    // Repères fins façon objectif ancien
+    const tick = 3.5;
+    fxCtx.beginPath();
+    fxCtx.moveTo(-radius - tick, 0); fxCtx.lineTo(-radius + 1, 0);
+    fxCtx.moveTo(radius - 1, 0);     fxCtx.lineTo(radius + tick, 0);
+    fxCtx.moveTo(0, -radius - tick); fxCtx.lineTo(0, -radius + 1);
+    fxCtx.moveTo(0, radius - 1);     fxCtx.lineTo(0, radius + tick);
+    fxCtx.stroke();
+
+    // Filament directionnel léger vers le souvenir le plus proche (Project Zero)
+    if (state.nearestAnomaly && state.nearestAnomalyDist > 0.08 && state.nearestAnomalyDist < 0.48) {
+      const ang = Math.atan2(
+        state.nearestAnomaly.ny * H - my,
+        state.nearestAnomaly.nx * W - mx
+      );
+      fxCtx.strokeStyle = `rgba(190, 62, 78, ${0.18 + lockStrength * 0.5})`;
+      fxCtx.lineWidth = 1.1;
+      fxCtx.beginPath();
+      fxCtx.arc(0, 0, radius + 3.5, ang - 0.38, ang + 0.38);
+      fxCtx.stroke();
+    }
+
+    fxCtx.restore();
+  }
+
+  function drawFinalArborescenceTree(timeSec) {
+    const baseX = W * 0.5;
+    const baseY = H + 6;
+
+    function branch(x, y, len, angle, depth) {
+      if (depth <= 0 || len < 4) return;
+      const sway = Math.sin(timeSec * 0.45 + depth * 1.1) * 0.025;
+      const nx = x + Math.cos(angle + sway) * len;
+      const ny = y + Math.sin(angle + sway) * len;
+
+      fxCtx.strokeStyle = depth > 4 ? '#050203' : 'rgba(64, 24, 32, 0.88)';
+      fxCtx.lineWidth = depth * 0.85;
+      fxCtx.beginPath();
+      fxCtx.moveTo(x, y);
+      fxCtx.lineTo(nx, ny);
+      fxCtx.stroke();
+
+      if (depth <= 2) {
+        fxCtx.fillStyle = `rgba(196, 162, 168, ${0.18 + state.bassEnergy * 0.30})`;
+        fxCtx.fillRect(nx - 1, ny - 1, 2, 2);
+      }
+
+      branch(nx, ny, len * 0.77, angle - 0.37, depth - 1);
+      branch(nx, ny, len * 0.77, angle + 0.35, depth - 1);
+    }
+
+    branch(baseX, baseY, 48 + state.bassEnergy * 3.5, -Math.PI / 2, 7);
+
+    // Filaments reliant l'arbre aux 5 versets (s'illuminent au survol du texte)
+    FINAL_VERSE_NODES.forEach((node, idx) => {
+      const tx = ((node.x + 14) / 100) * W;
+      const ty = ((node.y + 7) / 100) * H;
+      const isActive = state.hoveredVerseIdx === idx;
+
+      fxCtx.strokeStyle = isActive
+        ? 'rgba(192, 64, 80, 0.62)'
+        : 'rgba(128, 44, 56, 0.20)';
+      fxCtx.lineWidth = isActive ? 1.2 : 0.7;
+      fxCtx.beginPath();
+      fxCtx.moveTo(baseX, H * 0.58);
+      fxCtx.quadraticCurveTo(W * 0.5, ty, tx, ty);
+      fxCtx.stroke();
+    });
+  }
+
   /* =========================================================================
-     5. MOTEUR AUDIO RADIO DOUX ET CONTINU (ZÉRO COUPURE SOUDAINE)
+     5. MOTEUR AUDIO RADIO DOUX & CONTINU (ZÉRO COUPURE SOUDAINE)
      ========================================================================= */
   function createRadioSaturationCurve(amount = 10) {
     const samples = 256;
@@ -937,7 +938,7 @@
     return curve;
   }
 
-  function createColdReverbImpulse(actx, duration = 2.4, decay = 2.9) {
+  function createColdReverbImpulse(actx, duration = 2.5, decay = 2.9) {
     const rate = actx.sampleRate;
     const len = Math.floor(rate * duration);
     const impulse = actx.createBuffer(2, len, rate);
@@ -964,7 +965,6 @@
       out[i] = (b0 + b1 + b2 + white * 0.1848) * 0.1;
     }
 
-    // Pluie fine continue
     const rainSrc = actx.createBufferSource();
     rainSrc.buffer = buf;
     rainSrc.loop = true;
@@ -986,7 +986,6 @@
     rainGain.connect(masterOut);
     rainSrc.start();
 
-    // Souffle radio analogique ultra léger et constant (aucun pic brusque)
     const hissSrc = actx.createBufferSource();
     hissSrc.buffer = buf;
     hissSrc.loop = true;
@@ -997,7 +996,7 @@
     hissBp.Q.value = 1.5;
 
     const hissGain = actx.createGain();
-    hissGain.gain.value = 0.022;
+    hissGain.gain.value = 0.02;
 
     hissSrc.connect(hissBp);
     hissBp.connect(hissGain);
@@ -1008,11 +1007,11 @@
   function initMouseResonance(actx, masterOut, reverbNode) {
     const osc = actx.createOscillator();
     osc.type = 'sine';
-    osc.frequency.value = 210;
+    osc.frequency.value = 205;
 
     const filter = actx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = 380;
+    filter.frequency.value = 370;
     filter.Q.value = 5.5;
 
     const gain = actx.createGain();
@@ -1048,10 +1047,11 @@
       const actx = new AudioContextClass();
       state.audioCtx = actx;
 
-      // Volume global doux conservé (identique à la version validée)
+      // Volume global doux (0.26) — jamais agressif
       const masterGain = actx.createGain();
       masterGain.gain.value = 0.26;
       masterGain.connect(actx.destination);
+      state.masterGain = masterGain;
 
       const coldReverb = actx.createConvolver();
       coldReverb.buffer = createColdReverbImpulse(actx, 2.5, 2.9);
@@ -1060,7 +1060,7 @@
       coldReverb.connect(reverbReturn);
       reverbReturn.connect(masterGain);
 
-      // Bus radio unifié et continu (sans aucun coupe-son)
+      // Bus radio continu et unifié (zéro coupure)
       const radioBus = actx.createGain();
       radioBus.gain.value = 1.0;
 
@@ -1096,14 +1096,14 @@
       state.analyser = analyser;
       state.freqData = new Uint8Array(analyser.frequencyBinCount);
 
-      // 1) Joji — plan principal vieille radio glaciale
+      // 1) Joji — voix/mélodie principale en vieille radio glaciale
       const jojiSrc = actx.createMediaElementSource(audioJoji);
       const jojiGain = actx.createGain();
       jojiGain.gain.value = 0.62;
       jojiSrc.connect(jojiGain);
       jojiGain.connect(radioBus);
 
-      // 2) Project Zero — fond lointain dans le même espace radio
+      // 2) Project Zero — écho secondaire plus lointain et sourd
       const pzSrc = actx.createMediaElementSource(audioPz);
       const pzLp = actx.createBiquadFilter();
       pzLp.type = 'lowpass';
@@ -1114,7 +1114,7 @@
       pzLp.connect(pzGain);
       pzGain.connect(radioBus);
 
-      // 3) Son de clic adouci
+      // 3) Clic adouci et fondu dans la même réverbération
       const clickSrc = actx.createMediaElementSource(audioClick);
       const clickLp = actx.createBiquadFilter();
       clickLp.type = 'lowpass';
@@ -1151,6 +1151,17 @@
     }
   }
 
+  function toggleMute() {
+    state.muted = !state.muted;
+    if (state.masterGain && state.audioCtx) {
+      state.masterGain.gain.setTargetAtTime(state.muted ? 0.0 : 0.26, state.audioCtx.currentTime, 0.12);
+    } else {
+      audioJoji.muted = state.muted;
+      audioPz.muted = state.muted;
+      audioClick.muted = state.muted;
+    }
+  }
+
   function updateAudioSmoothly(timeSec) {
     if (state.analyser && state.freqData) {
       state.analyser.getByteFrequencyData(state.freqData);
@@ -1164,20 +1175,18 @@
     if (!state.audioCtx || state.stage === 0) return;
     const now = state.audioCtx.currentTime;
 
-    // Respiration analogique très lente et imperceptible (zéro coupure)
     if (state.radioLpFilter) {
-      const gentleDrift = 1980 + Math.sin(timeSec * 0.42) * 180 - state.stage * 90;
-      state.radioLpFilter.frequency.setTargetAtTime(Math.max(1450, gentleDrift), now, 0.35);
+      const gentleDrift = 1980 + Math.sin(timeSec * 0.4) * 165 - state.stage * 85;
+      state.radioLpFilter.frequency.setTargetAtTime(Math.max(1480, gentleDrift), now, 0.35);
     }
 
-    // Sonde sonore douce au mouvement du curseur
     if (state.mouseGain && state.mouseOsc && state.mouseFilter) {
       const prox = Math.max(0, 1 - state.nearestAnomalyDist / 0.25);
       const speedNorm = Math.min(1, state.mouseSpeed * 22);
 
-      if (speedNorm > 0.04 || prox > 0.25) {
-        const freq = 175 + (1 - state.smoothMouseY) * 190 + prox * 125;
-        const targetG = Math.min(0.03, speedNorm * 0.016 + prox * 0.017);
+      if (speedNorm > 0.04 || prox > 0.24) {
+        const freq = 175 + (1 - state.smoothMouseY) * 185 + prox * 135;
+        const targetG = Math.min(0.032, speedNorm * 0.016 + prox * 0.019);
         state.mouseOsc.frequency.setTargetAtTime(freq, now, 0.12);
         state.mouseFilter.frequency.setTargetAtTime(freq * 1.6, now, 0.12);
         state.mouseGain.gain.setTargetAtTime(targetG, now, 0.14);
@@ -1188,21 +1197,29 @@
   }
 
   /* =========================================================================
-     6. PROGRESSION EN 3 CLICS & ARBORESCENCE FINALE
+     6. PROGRESSION EN 3 CLICS, MURMURES & ARBORESCENCE FINALE
      ========================================================================= */
   function buildStageWhispers(stageNum) {
     whisperLayer.replaceChildren();
     state.anomalies = [];
 
-    const list = STAGE_ANOMALIES[stageNum];
-    if (!list) return;
+    const list = STAGE_SETS[stageNum].anomalies;
+    if (!list || list.length === 0) return;
 
     for (const item of list) {
       const el = document.createElement('div');
       el.className = 'memory-whisper';
       el.style.left = `${item.nx * 100}%`;
       el.style.top = `${item.ny * 100}%`;
-      el.textContent = item.whisper;
+
+      const tag = document.createElement('span');
+      tag.className = 'whisper-tag';
+      tag.textContent = item.tag;
+
+      const body = document.createElement('span');
+      body.textContent = item.whisper;
+
+      el.append(tag, body);
       whisperLayer.appendChild(el);
 
       state.anomalies.push({
@@ -1223,6 +1240,9 @@
       verse.style.left = `${node.x}%`;
       verse.style.top = `${node.y}%`;
 
+      verse.addEventListener('pointerenter', () => { state.hoveredVerseIdx = idx; });
+      verse.addEventListener('pointerleave', () => { state.hoveredVerseIdx = -1; });
+
       const tag = document.createElement('span');
       tag.className = 'node-tag';
       tag.textContent = node.tag;
@@ -1235,7 +1255,7 @@
 
       setTimeout(() => {
         verse.classList.add('bloomed');
-      }, 600 + idx * 720);
+      }, 550 + idx * 700);
     });
 
     requestAnimationFrame(() => {
@@ -1246,17 +1266,19 @@
   function advanceStage() {
     setupAudioEngine();
     triggerClickSound();
+    state.shutterFlash = 0.85;
 
     if (state.stage >= 3) {
       state.stage = 0;
       state.stageProgress = 0;
       state.creepTimer = 0;
+      state.hoveredVerseIdx = -1;
       whisperLayer.replaceChildren();
       state.anomalies = [];
       finalArborescence.classList.remove('visible');
       finalArborescence.classList.add('hidden');
       stageControl.classList.remove('docked-bottom');
-      hudState.textContent = 'ONDE : REPRISE DU CYCLE';
+      hudState.textContent = '03:47 // REPRISE DU CYCLE';
       generateNaturalBrambles();
     } else {
       state.stage += 1;
@@ -1268,14 +1290,14 @@
     btnTitle.textContent = label.title;
 
     if (state.stage === 1) {
-      hudState.textContent = 'RADIO CONTINUE // BRUME & SOUVENIRS';
+      hudState.textContent = '88.4 MHZ // TOLUCA & ROSEWATER';
       stageControl.classList.add('docked-bottom');
       buildStageWhispers(1);
     } else if (state.stage === 2) {
-      hudState.textContent = 'SUBMERSION LENTE // FORÊT NOIRE & RONCES';
+      hudState.textContent = '03:61 // EDELWOOD & CLAIRIÈRE NOIRE';
       buildStageWhispers(2);
     } else if (state.stage === 3) {
-      hudState.textContent = 'ARBORESCENCE // DERNIER ACCORD';
+      hudState.textContent = 'ARBORESCENCE // CHANTONS ENSEMBLE';
       whisperLayer.replaceChildren();
       state.anomalies = [];
       buildFinalArborescence();
@@ -1283,76 +1305,7 @@
   }
 
   /* =========================================================================
-     7. ARBORESCENCE FINALE & TRAMAGE PIXEL PS1/PS2 RAPIDE
-     ========================================================================= */
-  function drawFinalArborescenceTree(timeSec) {
-    const baseX = W * 0.5;
-    const baseY = H + 6;
-
-    function branch(x, y, len, angle, depth) {
-      if (depth <= 0 || len < 4) return;
-      const sway = Math.sin(timeSec * 0.45 + depth * 1.1) * 0.025;
-      const nx = x + Math.cos(angle + sway) * len;
-      const ny = y + Math.sin(angle + sway) * len;
-
-      ctx.strokeStyle = depth > 4 ? '#060304' : 'rgba(54, 24, 30, 0.88)';
-      ctx.lineWidth = depth * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(nx, ny);
-      ctx.stroke();
-
-      if (depth <= 2) {
-        ctx.fillStyle = `rgba(182, 152, 158, ${0.18 + state.bassEnergy * 0.28})`;
-        ctx.fillRect(nx - 1, ny - 1, 2, 2);
-      }
-
-      branch(nx, ny, len * 0.77, angle - 0.37, depth - 1);
-      branch(nx, ny, len * 0.77, angle + 0.35, depth - 1);
-    }
-
-    branch(baseX, baseY, 44 + state.bassEnergy * 3.5, -Math.PI / 2, 7);
-
-    ctx.strokeStyle = 'rgba(126, 46, 56, 0.18)';
-    ctx.lineWidth = 0.7;
-    for (const node of FINAL_VERSE_NODES) {
-      const tx = ((node.x + 14) / 100) * W;
-      const ty = ((node.y + 6) / 100) * H;
-      ctx.beginPath();
-      ctx.moveTo(baseX, H * 0.6);
-      ctx.quadraticCurveTo(W * 0.5, ty, tx, ty);
-      ctx.stroke();
-    }
-  }
-
-  function applyRetroPixelDither() {
-    const imgData = ctx.getImageData(0, 0, W, H);
-    const data = imgData.data;
-    let nPtr = (Math.random() * 65535) | 0;
-
-    for (let y = 0; y < H; y++) {
-      const bRow = (y & 3) << 2;
-      const rowStart = y * W;
-      for (let x = 0; x < W; x++) {
-        const idx = (rowStart + x) << 2;
-        const dither = BAYER_LUT[bRow | (x & 3)] + NOISE_LUT[nPtr++ & 65535];
-
-        let r = data[idx]     + dither + 3; // nuance rougeâtre très basse
-        let g = data[idx + 1] + dither;
-        let b = data[idx + 2] + dither + 1;
-
-        // Quantification couleur PS1/PS2 (32 paliers par canal)
-        data[idx]     = r < 0 ? 0 : r > 255 ? 255 : (r & 0xF8);
-        data[idx + 1] = g < 0 ? 0 : g > 255 ? 255 : (g & 0xF8);
-        data[idx + 2] = b < 0 ? 0 : b > 255 ? 255 : (b & 0xF8);
-      }
-    }
-
-    ctx.putImageData(imgData, 0, 0);
-  }
-
-  /* =========================================================================
-     8. BOUCLE DE RENDU PRINCIPAL (FUSION DES SCÈNES + HALO + BRUME + RONCES)
+     7. BOUCLE PRINCIPALE 60 FPS
      ========================================================================= */
   let lastFrameTime = performance.now();
 
@@ -1361,7 +1314,8 @@
     lastFrameTime = nowMs;
     const timeSec = nowMs * 0.001;
 
-    state.stageProgress = Math.min(1, state.stageProgress + dt * 0.3);
+    state.stageProgress = Math.min(1, state.stageProgress + dt * 0.28);
+    state.shutterFlash = Math.max(0, state.shutterFlash - dt * 1.9);
     if (state.stage > 0) {
       state.creepTimer = Math.min(1, state.creepTimer + dt * 0.006);
     }
@@ -1371,138 +1325,52 @@
     state.smoothMouseY += (state.mouseY - state.smoothMouseY) * lerp;
     state.mouseSpeed *= Math.exp(-7 * dt);
 
-    updateAudioSmoothly(timeSec);
-
-    // 1) Fond nocturne avec respiration rougeâtre très basse dans les ombres
-    ctx.fillStyle = '#090406';
-    ctx.fillRect(0, 0, W, H);
-
-    const ambRed = ctx.createRadialGradient(W * 0.5, H * 0.52, 8, W * 0.5, H * 0.52, W * 0.65);
-    ambRed.addColorStop(0, `rgba(62, 14, 22, ${0.22 + state.bassEnergy * 0.09})`);
-    ambRed.addColorStop(0.65, 'rgba(24, 7, 11, 0.14)');
-    ambRed.addColorStop(1, 'rgba(6, 3, 4, 0)');
-    ctx.fillStyle = ambRed;
-    ctx.fillRect(0, 0, W, H);
-
-    const mx = state.smoothMouseX * W;
-    const my = state.smoothMouseY * H;
-    const pulse = 0.04 + state.bassEnergy * 0.08;
-
-    // 2) PANORAMA FUSIONNÉ DES UNIVERS SELON L'ÉTAPE (VISIBLE ET BRUMEUX)
-    if (state.stage === 0) {
-      drawSilentHillOverlook(W * 0.32, H * 0.54, 1.05, 0.58, timeSec);
-      drawWomanFountain(W * 0.72, H * 0.56, 0.92, 0.48 + pulse, timeSec);
-    } else if (state.stage === 1) {
-      drawSilentHillOverlook(W * 0.28, H * 0.52, 1.05, 0.52, timeSec);
-      drawRootTreeRain(W * 0.76, H * 0.62, 0.9, 0.44);
-      drawEliotSubway(W * 0.20, H * 0.64, 0.72, 0.32);
-      drawWomanFountain(
-        W * 0.62 + Math.sin(timeSec * 0.35) * 5,
-        H * 0.52,
-        1.02,
-        0.58 + pulse,
-        timeSec
-      );
-    } else if (state.stage === 2) {
-      drawSpectralDeer(W * 0.72, H * 0.52, 0.96, 0.48, timeSec);
-      drawWillAntlers(W * 0.22, H * 0.56, 0.85, 0.40, timeSec);
-      drawEdelwoodSubmersion(W * 0.28, H * 0.46, 0.78, 0.36, timeSec);
-      drawWomanForest(
-        W * 0.54 + Math.cos(timeSec * 0.4) * 4,
-        H * 0.50,
-        1.12,
-        0.66 + pulse,
-        timeSec
-      );
-    } else if (state.stage === 3) {
-      drawWomanFountain(W * 0.24, H * 0.56, 0.92, 0.42, timeSec);
-      drawWomanForest(W * 0.76, H * 0.54, 0.95, 0.44, timeSec);
-      drawEdelwoodSubmersion(W * 0.50, H * 0.58, 0.88, 0.28, timeSec);
-    }
-
-    // 3) RÉVÉLATION DES VISIONS AU PASSAGE DU CURSEUR (SONDE DANS LA BRUME)
+    // Mise à jour de la proximité des 4 souvenirs de l'étape
     let minDist = 1;
+    let nearest = null;
     for (const anom of state.anomalies) {
       const dist = Math.hypot(state.smoothMouseX - anom.nx, state.smoothMouseY - anom.ny);
-      if (dist < minDist) minDist = dist;
-
-      const targetVis = dist < 0.21 ? 1 - dist / 0.21 : 0;
-      anom.visibility += (targetVis - anom.visibility) * (1 - Math.exp(-5.5 * dt));
-
-      if (anom.visibility > 0.04) {
-        const ax = anom.nx * W;
-        const ay = anom.ny * H;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(ax, ay, 58, 0, Math.PI * 2);
-        ctx.clip();
-
-        drawSceneByKey(anom.scene, ax, ay, 0.72, anom.visibility * 0.88, timeSec);
-
-        // Fondu circulaire sombre sur les bords du cercle pour éviter toute coupure nette
-        const mask = ctx.createRadialGradient(ax, ay, 24, ax, ay, 58);
-        mask.addColorStop(0, 'rgba(9, 4, 6, 0)');
-        mask.addColorStop(1, 'rgba(9, 4, 6, 0.92)');
-        ctx.fillStyle = mask;
-        ctx.fillRect(ax - 60, ay - 60, 120, 120);
-        ctx.restore();
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = anom;
       }
 
-      if (anom.visibility > 0.42) {
+      const targetVis = dist < 0.22 ? 1 - dist / 0.22 : 0;
+      anom.visibility += (targetVis - anom.visibility) * (1 - Math.exp(-6 * dt));
+
+      if (anom.visibility > 0.38) {
         anom.el.classList.add('revealed');
       } else {
         anom.el.classList.remove('revealed');
       }
     }
     state.nearestAnomalyDist = minDist;
+    state.nearestAnomaly = nearest;
 
-    // 4) BRUME VOLUMÉTRIQUE DENSE (CENDRE + OMBRE ROUGE TRÈS BASSE)
-    for (const cloud of state.fogClouds) {
-      cloud.x += cloud.vx * dt;
-      cloud.y += cloud.vy * dt;
-      const half = cloud.size * 0.5;
-      if (cloud.x < -half) cloud.x = W + half;
-      if (cloud.x > W + half) cloud.x = -half;
-      if (cloud.y < -half) cloud.y = H + half;
-      if (cloud.y > H + half) cloud.y = -half;
+    updateAudioSmoothly(timeSec);
 
-      ctx.globalAlpha = cloud.alpha;
-      ctx.drawImage(
-        state.fogSprites[cloud.spriteIdx],
-        cloud.x - half,
-        cloud.y - half,
-        cloud.size,
-        cloud.size
-      );
-    }
-    ctx.globalAlpha = 1;
+    // 1) Rendu GPU des vraies photos fusionnées, brume FBM, rouge sombre & tramage Bayer
+    renderWebGL(timeSec);
 
-    // Halo discret autour du curseur
-    const haloR = 56 + state.bassEnergy * 12;
-    const lantern = ctx.createRadialGradient(mx, my, 2, mx, my, haloR);
-    lantern.addColorStop(0, 'rgba(184, 180, 184, 0.14)');
-    lantern.addColorStop(0.55, 'rgba(96, 32, 42, 0.06)');
-    lantern.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = lantern;
-    ctx.beginPath();
-    ctx.arc(mx, my, haloR, 0, Math.PI * 2);
-    ctx.fill();
+    // 2) Rendu surcouche FX pixel-art (pluie, pétales, ronces, viseur, arbre final)
+    fxCtx.clearRect(0, 0, W, H);
+    const mx = state.smoothMouseX * W;
+    const my = state.smoothMouseY * H;
 
-    // 5) PÉTALES POURPRES & PLUIE FINE
     if (state.stage >= 1) {
-      ctx.fillStyle = 'rgba(128, 26, 40, 0.58)';
+      fxCtx.fillStyle = 'rgba(132, 26, 42, 0.56)';
       for (const p of state.petals) {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         if (p.y > H) { p.y = -4; p.x = Math.random() * W; }
         if (p.x < 0) p.x = W;
-        ctx.fillRect(p.x, p.y, p.size, p.size * 0.7);
+        fxCtx.fillRect(p.x, p.y, p.size, p.size * 0.7);
       }
     }
 
-    ctx.strokeStyle = 'rgba(164, 172, 178, 0.22)';
-    ctx.lineWidth = 0.65;
-    ctx.beginPath();
+    fxCtx.strokeStyle = 'rgba(168, 174, 180, 0.22)';
+    fxCtx.lineWidth = 0.65;
+    fxCtx.beginPath();
     for (const drop of state.rainDrops) {
       drop.x += drop.drift * dt;
       drop.y += drop.speed * dt;
@@ -1510,27 +1378,24 @@
         drop.y = -drop.len;
         drop.x = Math.random() * W;
       }
-      ctx.moveTo(drop.x, drop.y);
-      ctx.lineTo(drop.x + drop.drift * 0.08, drop.y + drop.len);
+      fxCtx.moveTo(drop.x, drop.y);
+      fxCtx.lineTo(drop.x + drop.drift * 0.08, drop.y + drop.len);
     }
-    ctx.stroke();
+    fxCtx.stroke();
 
-    // 6) RONCES NATURELLES QUI SE FAUFILENT ET SE REFERMENT LENTEMENT
     const stageBaseGrowth = [0.16, 0.42, 0.74, 0.96][state.stage];
     const smoothGrowth = stageBaseGrowth * (0.55 + 0.45 * state.stageProgress) + state.creepTimer * 0.14;
     drawCreepingBrambles(timeSec, Math.min(1, smoothGrowth), mx, my);
 
-    // 7) ARBORESCENCE FINALE AU 3E CLIC
     if (state.stage === 3) {
       drawFinalArborescenceTree(timeSec);
     }
 
-    // 8) TRAMAGE PIXEL & GRAIN RÉTRO (STYLE 1ER JET)
-    applyRetroPixelDither();
+    drawCameraObscuraReticle(mx, my, timeSec);
   }
 
   /* =========================================================================
-     9. ÉVÉNEMENTS & LANCEMENT
+     8. ÉVÉNEMENTS & DÉMARRAGE
      ========================================================================= */
   window.addEventListener('pointermove', (e) => {
     const nx = e.clientX / window.innerWidth;
@@ -1540,11 +1405,17 @@
     state.mouseY = ny;
   }, { passive: true });
 
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'm' || e.key === 'M') toggleMute();
+  });
+
   advanceBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     advanceStage();
   });
 
+  initWebGL();
+  loadAllTextures();
   initAtmosphere();
 
   function loop(nowMs) {
