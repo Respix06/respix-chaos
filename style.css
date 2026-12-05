@@ -1,9 +1,8 @@
 :root {
-  --ash-dark: #07090b;
-  --fog-cold: #1b2226;
-  --pale-mist: #9aa7ad;
-  --dried-crimson: #6e232c;
-  --phosphor-dim: #b8c2be;
+  --void-bg: #060304;
+  --ash-pale: #9da6aa;
+  --crimson-shadow: #4a1219;
+  --crimson-whisper: rgba(112, 26, 36, 0.32);
 }
 
 *, *::before, *::after {
@@ -16,15 +15,14 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--ash-dark);
-  color: var(--pale-mist);
+  background: var(--void-bg);
+  color: var(--ash-pale);
   font-family: "Courier New", Courier, Georgia, serif;
   user-select: none;
   -webkit-user-select: none;
   cursor: crosshair;
 }
 
-/* Rendu pixelisé volontaire type PS1/PS2 / Project Zero */
 #world-canvas {
   position: fixed;
   inset: 0;
@@ -33,37 +31,40 @@ html, body {
   z-index: 1;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: contrast(1.08) saturate(0.72);
+  will-change: transform;
 }
 
-/* Grésillement TV cathodique / grain pellicule */
-#crt-grain {
+/* Lignes cathodiques légères sans coût GPU lourd */
+#crt-scanlines {
   position: fixed;
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.34) 0px,
-      rgba(0, 0, 0, 0.34) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.85) 100%);
-  animation: crt-flicker 0.14s steps(2) infinite;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.28) 0px,
+    rgba(0, 0, 0, 0.28) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.85;
 }
 
+/* Ombre périphérique très sombre teintée d'un soupçon de rouge enfoui */
 #vignette-veil {
   position: fixed;
   inset: 0;
   z-index: 11;
   pointer-events: none;
-  box-shadow: inset 0 0 130px 45px rgba(2, 3, 5, 0.94);
-  transition: box-shadow 1.8s ease;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    transparent 36%,
+    rgba(22, 5, 8, 0.34) 74%,
+    rgba(3, 1, 2, 0.94) 100%
+  );
+  transition: opacity 2s ease;
 }
 
-/* Murmures révélés dans le halo de la souris */
 #whisper-layer {
   position: fixed;
   inset: 0;
@@ -74,38 +75,34 @@ html, body {
 .memory-whisper {
   position: absolute;
   transform: translate(-50%, -50%);
-  max-width: 260px;
-  padding: 6px 10px;
+  max-width: 265px;
+  padding: 7px 11px;
   font-size: 0.74rem;
   letter-spacing: 0.08em;
-  line-height: 1.45;
-  color: rgba(205, 216, 220, 0.82);
-  background: rgba(6, 8, 10, 0.62);
-  border-left: 1px solid rgba(154, 167, 173, 0.45);
-  text-shadow: 0 0 8px rgba(0, 0, 0, 0.95);
+  line-height: 1.5;
+  color: rgba(206, 208, 210, 0.82);
+  background: rgba(8, 4, 5, 0.72);
+  border-left: 1px solid rgba(122, 34, 44, 0.55);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
   opacity: 0;
-  transition: opacity 0.65s ease, filter 0.65s ease;
-  filter: blur(3px);
+  transition: opacity 0.8s ease;
 }
 
 .memory-whisper.revealed {
-  opacity: 0.92;
-  filter: blur(0.4px);
+  opacity: 0.9;
 }
 
-/* --- BOUTON DES 3 ÉTAPES --- */
 #stage-control {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 50;
-  transition: top 1.4s ease, transform 1.4s ease, opacity 1s ease;
+  transition: top 1.5s ease, transform 1.5s ease;
 }
 
 #stage-control.docked-bottom {
-  top: auto;
-  bottom: 34px;
+  top: calc(100% - 76px);
   transform: translate(-50%, 0);
 }
 
@@ -114,41 +111,38 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 13px 24px;
-  background: rgba(8, 10, 13, 0.76);
-  border: 1px solid rgba(154, 167, 173, 0.35);
-  color: var(--phosphor-dim);
+  padding: 12px 24px;
+  background: rgba(9, 5, 6, 0.82);
+  border: 1px solid rgba(132, 92, 96, 0.32);
+  color: #bfc5c7;
   font-family: inherit;
   cursor: pointer;
-  backdrop-filter: blur(3px);
-  box-shadow: 0 0 28px rgba(0, 0, 0, 0.9), inset 0 0 14px rgba(154, 167, 173, 0.08);
-  transition: border-color 0.4s ease, background 0.4s ease, transform 0.25s ease, opacity 0.4s ease;
+  box-shadow: 0 0 26px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(74, 18, 25, 0.16);
+  transition: border-color 0.45s ease, background 0.45s ease, transform 0.2s ease;
 }
 
 #advance-btn:hover {
-  border-color: rgba(205, 218, 222, 0.75);
-  background: rgba(14, 18, 22, 0.88);
-  transform: scale(1.02);
+  border-color: rgba(168, 72, 82, 0.62);
+  background: rgba(16, 8, 10, 0.9);
 }
 
 #advance-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .btn-step {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   letter-spacing: 0.24em;
-  color: rgba(154, 167, 173, 0.65);
+  color: rgba(165, 138, 140, 0.62);
 }
 
 .btn-title {
-  font-size: 0.84rem;
-  letter-spacing: 0.16em;
+  font-size: 0.82rem;
+  letter-spacing: 0.17em;
   text-transform: uppercase;
-  text-shadow: 1px 0 rgba(110, 35, 44, 0.7), -1px 0 rgba(80, 120, 130, 0.6);
+  text-shadow: 1px 0 rgba(105, 22, 32, 0.65), -1px 0 rgba(70, 92, 100, 0.45);
 }
 
-/* --- ARBORESCENCE FINALE (CLIC 3) --- */
 #final-arborescence {
   position: fixed;
   inset: 0;
@@ -174,23 +168,23 @@ html, body {
 #tree-text-container {
   position: relative;
   width: min(920px, 94vw);
-  height: min(76vh, 660px);
+  height: min(74vh, 640px);
 }
 
 .branch-verse {
   position: absolute;
-  max-width: 340px;
-  padding: 8px 12px;
-  font-size: clamp(0.76rem, 1.15vw, 0.94rem);
-  line-height: 1.55;
-  letter-spacing: 0.05em;
-  color: #cfd8dc;
-  background: rgba(6, 8, 11, 0.68);
-  border-left: 2px solid rgba(138, 152, 158, 0.45);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+  max-width: 345px;
+  padding: 9px 13px;
+  font-size: clamp(0.75rem, 1.12vw, 0.92rem);
+  line-height: 1.58;
+  letter-spacing: 0.045em;
+  color: #cfd3d5;
+  background: rgba(8, 4, 5, 0.74);
+  border-left: 2px solid rgba(114, 34, 44, 0.52);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.88);
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 1.6s ease, transform 1.6s ease, border-color 0.4s ease, color 0.4s ease;
+  transition: opacity 1.8s ease, transform 1.8s ease, border-color 0.4s ease, color 0.4s ease;
 }
 
 .branch-verse.bloomed {
@@ -199,21 +193,20 @@ html, body {
 }
 
 .branch-verse:hover {
-  color: #ffffff;
-  border-left-color: #9e3b46;
-  background: rgba(12, 15, 20, 0.88);
+  color: #eceeef;
+  border-left-color: rgba(162, 48, 60, 0.85);
+  background: rgba(14, 7, 9, 0.88);
 }
 
 .branch-verse .node-tag {
   display: block;
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(154, 167, 173, 0.55);
-  margin-bottom: 3px;
+  color: rgba(164, 118, 122, 0.62);
+  margin-bottom: 4px;
 }
 
-/* HUD discret */
 #subtle-hud {
   position: fixed;
   bottom: 10px;
@@ -222,14 +215,22 @@ html, body {
   z-index: 40;
   display: flex;
   justify-content: space-between;
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   letter-spacing: 0.14em;
-  color: rgba(154, 167, 173, 0.45);
+  color: rgba(154, 146, 148, 0.42);
   pointer-events: none;
 }
 
-@keyframes crt-flicker {
-  0% { opacity: 0.88; }
-  50% { opacity: 0.95; }
-  100% { opacity: 0.86; }
+@media (max-width: 720px) {
+  #tree-text-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    height: auto;
+  }
+  .branch-verse {
+    position: static;
+    max-width: 100%;
+  }
 }
