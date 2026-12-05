@@ -2,7 +2,7 @@
   'use strict';
 
   /* =========================================================================
-     1. MÉDIAS LOCAUX & VERSES DU TEXTE PERSONNEL CORRIGÉ
+     1. MÉDIAS LOCAUX & VERSETS DU TEXTE PERSONNEL CORRIGÉ
      ========================================================================= */
   const MEDIA_FILES = {
     womanFountain: './assets/silent-hill-fountain.jpg',
@@ -15,7 +15,6 @@
     lifeStrange:   './assets/life-is-strange.jpg'
   };
 
-  // Texte personnel corrigé découpé en branches d'arborescence
   const FINAL_VERSE_NODES = [
     {
       tag: 'RACINE I // SOMMEIL',
@@ -44,7 +43,6 @@
     }
   ];
 
-  // Indices cachés dans la brume à explorer avec la souris selon l'étape
   const STAGE_ANOMALIES = {
     1: [
       {
@@ -65,14 +63,14 @@
       {
         nx: 0.72, ny: 0.70,
         imgKey: 'finnRain',
-        whisper: "Assis au bord de l'eau sombre, pendant que les premières racines rampent sous la mousse."
+        whisper: "Assis au bord de l'eau sombre, pendant que les premières ronces rampent sous la mousse."
       }
     ],
     2: [
       {
         nx: 0.24, ny: 0.28,
         imgKey: 'gregRoots',
-        whisper: "Les branches d'Edelwood se referment doucement. Le sommeil appelle au fond des ténèbres."
+        whisper: "Les ronces d'Edelwood se referment doucement. Le sommeil appelle au fond des ténèbres."
       },
       {
         nx: 0.74, ny: 0.36,
@@ -100,7 +98,7 @@
   ];
 
   /* =========================================================================
-     2. INITIALISATION DU CANVAS BASSE RÉSOLUTION (PS2 / PROJECT ZERO)
+     2. CANVAS HAUTE LISIBILITÉ + GRAIN RETRO (768 x 432)
      ========================================================================= */
   const canvas = document.getElementById('world-canvas');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -118,13 +116,12 @@
   const audioPz = document.getElementById('audio-pz');
   const audioClick = document.getElementById('audio-click');
 
-  // Résolution interne volontairement basse (384x216) pour le grain et le tramage authentique
-  const LOW_W = 384;
-  const LOW_H = 216;
+  // Résolution doublée (4x plus fine que la précédente) tout en gardant la patine rétro
+  const LOW_W = 768;
+  const LOW_H = 432;
   canvas.width = LOW_W;
   canvas.height = LOW_H;
 
-  // Matrice de tramage Bayer 4x4 (rendu PS1/PS2)
   const BAYER_4X4 = [
     [ 0,  8,  2, 10],
     [12,  4, 14,  6],
@@ -132,8 +129,14 @@
     [15,  7, 13,  5]
   ];
 
+  // Table de bruit précalculée pour maintenir 60 FPS fluides en 768x432
+  const NOISE_LUT = new Float32Array(65536);
+  for (let i = 0; i < NOISE_LUT.length; i++) {
+    NOISE_LUT[i] = (Math.random() - 0.5) * 14;
+  }
+
   const state = {
-    stage: 0, // 0: attente, 1: brume & écho, 2: submersion & racines, 3: arborescence finale
+    stage: 0,
     stageTransition: 0,
     mouseX: 0.5,
     mouseY: 0.5,
@@ -144,11 +147,12 @@
     images: {},
     rainDrops: [],
     fogClouds: [],
-    roots: [],
+    brambles: [],
     anomalies: [],
     petals: [],
     audioReady: false,
     audioCtx: null,
+    masterGain: null,
     analyser: null,
     freqData: null,
     bassEnergy: 0,
@@ -159,7 +163,7 @@
   };
 
   /* =========================================================================
-     3. CHARGEMENT DES IMAGES & PRÉPARATION DES PARTICULES
+     3. CHARGEMENT DES IMAGES & ATMOSPHÈRE
      ========================================================================= */
   function preloadImages() {
     for (const [key, src] of Object.entries(MEDIA_FILES)) {
@@ -170,76 +174,75 @@
   }
 
   function initAtmosphere() {
-    state.rainDrops = Array.from({ length: 110 }, () => ({
+    state.rainDrops = Array.from({ length: 165 }, () => ({
       x: Math.random() * LOW_W,
       y: Math.random() * LOW_H,
-      len: 4 + Math.random() * 8,
-      speed: 2.2 + Math.random() * 2.5,
-      drift: -0.35 - Math.random() * 0.25
+      len: 8 + Math.random() * 14,
+      speed: 4.2 + Math.random() * 4.5,
+      drift: -0.65 - Math.random() * 0.45
     }));
 
-    state.fogClouds = Array.from({ length: 18 }, (_, i) => ({
+    state.fogClouds = Array.from({ length: 22 }, (_, i) => ({
       x: Math.random() * LOW_W,
       y: Math.random() * LOW_H,
-      r: 55 + Math.random() * 85,
-      vx: (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.16),
-      vy: (Math.random() - 0.5) * 0.05,
-      alpha: 0.08 + (i % 4) * 0.03
+      r: 105 + Math.random() * 155,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (0.14 + Math.random() * 0.26),
+      vy: (Math.random() - 0.5) * 0.08,
+      alpha: 0.075 + (i % 4) * 0.025
     }));
 
-    state.petals = Array.from({ length: 24 }, () => ({
+    state.petals = Array.from({ length: 34 }, () => ({
       x: Math.random() * LOW_W,
       y: Math.random() * LOW_H,
-      vx: -0.15 - Math.random() * 0.25,
-      vy: 0.18 + Math.random() * 0.35,
-      size: 1 + Math.random() * 1.6
+      vx: -0.28 - Math.random() * 0.45,
+      vy: 0.32 + Math.random() * 0.55,
+      size: 1.8 + Math.random() * 2.4
     }));
 
-    generateRoots();
+    generateBrambles();
   }
 
-  function generateRoots() {
-    state.roots = [];
-    const totalRoots = 34;
-    for (let i = 0; i < totalRoots; i++) {
-      const edge = i % 4; // 0: haut, 1: droite, 2: bas, 3: gauche
+  function generateBrambles() {
+    state.brambles = [];
+    const totalBrambles = 46;
+
+    for (let i = 0; i < totalBrambles; i++) {
+      const edge = i % 4;
       let sx, sy, baseAngle;
       if (edge === 0) {
         sx = Math.random() * LOW_W;
-        sy = -4;
-        baseAngle = Math.PI / 2 + (Math.random() - 0.5) * 0.7;
+        sy = -8;
+        baseAngle = Math.PI / 2 + (Math.random() - 0.5) * 0.85;
       } else if (edge === 1) {
-        sx = LOW_W + 4;
+        sx = LOW_W + 8;
         sy = Math.random() * LOW_H;
-        baseAngle = Math.PI + (Math.random() - 0.5) * 0.7;
+        baseAngle = Math.PI + (Math.random() - 0.5) * 0.85;
       } else if (edge === 2) {
         sx = Math.random() * LOW_W;
-        sy = LOW_H + 4;
-        baseAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.7;
+        sy = LOW_H + 8;
+        baseAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.85;
       } else {
-        sx = -4;
+        sx = -8;
         sy = Math.random() * LOW_H;
-        baseAngle = (Math.random() - 0.5) * 0.7;
+        baseAngle = (Math.random() - 0.5) * 0.85;
       }
 
-      state.roots.push({
+      state.brambles.push({
         sx,
         sy,
         angle: baseAngle,
-        maxLen: 75 + Math.random() * 130,
-        thickness: 1.6 + Math.random() * 2.4,
-        seed: Math.random() * 100
+        maxLen: 155 + Math.random() * 265,
+        thickness: 2.5 + Math.random() * 4.2,
+        seed: Math.random() * 100,
+        twitchPhase: Math.random() * Math.PI * 2,
+        curlBias: (Math.random() - 0.5) * 0.06,
+        isCrimsonVein: Math.random() < 0.42
       });
     }
   }
 
   /* =========================================================================
-     4. MOTEUR AUDIO WEB AUDIO API :
-        - JOJI FILTRÉ VIEILLE RADIO GLACIALE
-        - PROJECT ZERO EN FOND LOINTAIN
-        - PLUIE FINE PROCÉDURALE CONTINUE
-        - SON DISTINCT D'EXPLORATION À LA SOURIS
-        - SON DE CLIC HORREUR/MÉLANCOLIE
+     4. MOTEUR AUDIO WEB AUDIO API (VOLUME GLOBAL RÉDUIT & FEUTRÉ)
      ========================================================================= */
   function createColdReverbImpulse(audioCtx, duration = 2.6, decay = 2.8) {
     const rate = audioCtx.sampleRate;
@@ -255,7 +258,7 @@
     return impulse;
   }
 
-  function startProceduralRain(audioCtx) {
+  function startProceduralRain(audioCtx, destinationNode) {
     const bufferSize = audioCtx.sampleRate * 3;
     const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const output = noiseBuffer.getChannelData(0);
@@ -265,7 +268,7 @@
       b0 = 0.99765 * b0 + white * 0.099046;
       b1 = 0.96300 * b1 + white * 0.2965164;
       b2 = 0.57000 * b2 + white * 1.0526913;
-      output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.12;
+      output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.11;
     }
 
     const rainSource = audioCtx.createBufferSource();
@@ -274,24 +277,23 @@
 
     const rainHp = audioCtx.createBiquadFilter();
     rainHp.type = 'highpass';
-    rainHp.frequency.value = 650;
+    rainHp.frequency.value = 680;
 
     const rainLp = audioCtx.createBiquadFilter();
     rainLp.type = 'lowpass';
-    rainLp.frequency.value = 3400;
+    rainLp.frequency.value = 3200;
 
     const rainGain = audioCtx.createGain();
-    rainGain.gain.value = 0.24;
+    rainGain.gain.value = 0.18;
 
     rainSource.connect(rainHp);
     rainHp.connect(rainLp);
     rainLp.connect(rainGain);
-    rainGain.connect(audioCtx.destination);
+    rainGain.connect(destinationNode);
     rainSource.start();
   }
 
-  function initMouseSonarSynth(audioCtx, reverbNode) {
-    // Onde sinusoïdale + légère modulation radio réagissant aux déplacements du curseur
+  function initMouseSonarSynth(audioCtx, destinationNode, reverbNode) {
     const osc = audioCtx.createOscillator();
     osc.type = 'sine';
     osc.frequency.value = 220;
@@ -311,7 +313,7 @@
     osc.connect(filter);
     subOsc.connect(filter);
     filter.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(destinationNode);
     gain.connect(reverbNode);
 
     osc.start();
@@ -341,8 +343,15 @@
       const actx = new AudioContextClass();
       state.audioCtx = actx;
 
+      // Volume général réduit (~42 %) pour une écoute posée et non saturée
+      const masterGain = actx.createGain();
+      masterGain.gain.value = 0.42;
+      masterGain.connect(actx.destination);
+      state.masterGain = masterGain;
+
       const coldReverb = actx.createConvolver();
       coldReverb.buffer = createColdReverbImpulse(actx, 2.8, 2.5);
+      coldReverb.connect(masterGain);
 
       // 1) Chaîne DSP "Vieille radio glaciale" pour Joji
       const jojiSrc = actx.createMediaElementSource(audioJoji);
@@ -352,19 +361,19 @@
 
       const radioLp = actx.createBiquadFilter();
       radioLp.type = 'lowpass';
-      radioLp.frequency.value = 2650;
+      radioLp.frequency.value = 2600;
 
       const radioPeak = actx.createBiquadFilter();
       radioPeak.type = 'peaking';
       radioPeak.frequency.value = 1150;
-      radioPeak.Q.value = 2.4;
-      radioPeak.gain.value = 5.5;
+      radioPeak.Q.value = 2.2;
+      radioPeak.gain.value = 4.5;
 
       const jojiGain = actx.createGain();
-      jojiGain.gain.value = 0.88;
+      jojiGain.gain.value = 0.82;
 
       const jojiWet = actx.createGain();
-      jojiWet.gain.value = 0.28;
+      jojiWet.gain.value = 0.25;
 
       const analyser = actx.createAnalyser();
       analyser.fftSize = 128;
@@ -374,10 +383,9 @@
       radioLp.connect(radioPeak);
       radioPeak.connect(jojiGain);
       jojiGain.connect(analyser);
-      analyser.connect(actx.destination);
+      analyser.connect(masterGain);
       radioPeak.connect(jojiWet);
       jojiWet.connect(coldReverb);
-      coldReverb.connect(actx.destination);
 
       state.radioFilter = radioLp;
       state.analyser = analyser;
@@ -387,31 +395,30 @@
       const pzSrc = actx.createMediaElementSource(audioPz);
       const pzLp = actx.createBiquadFilter();
       pzLp.type = 'lowpass';
-      pzLp.frequency.value = 1250;
+      pzLp.frequency.value = 1200;
 
       const pzGain = actx.createGain();
-      pzGain.gain.value = 0.34;
+      pzGain.gain.value = 0.30;
 
       const pzWet = actx.createGain();
-      pzWet.gain.value = 0.45;
+      pzWet.gain.value = 0.40;
 
       pzSrc.connect(pzLp);
       pzLp.connect(pzGain);
-      pzGain.connect(actx.destination);
+      pzGain.connect(masterGain);
       pzLp.connect(pzWet);
       pzWet.connect(coldReverb);
 
-      // 3) Pluie fine continue + son distinct de la souris
-      startProceduralRain(actx);
-      initMouseSonarSynth(actx, coldReverb);
+      // 3) Pluie fine continue + sonde de la souris
+      startProceduralRain(actx, masterGain);
+      initMouseSonarSynth(actx, masterGain, coldReverb);
 
       if (actx.state === 'suspended') {
         actx.resume().catch(() => {});
       }
     } catch {
-      // Repli natif si contexte WebAudio restreint en local
-      audioJoji.volume = 0.78;
-      audioPz.volume = 0.28;
+      audioJoji.volume = 0.35;
+      audioPz.volume = 0.14;
     }
 
     audioJoji.play().catch(() => {});
@@ -421,7 +428,7 @@
   function triggerClickSound() {
     try {
       audioClick.currentTime = 0;
-      audioClick.volume = 0.55;
+      audioClick.volume = 0.24;
       audioClick.play().catch(() => {});
     } catch {
       // Ignorer si lecture bloquée
@@ -438,13 +445,11 @@
       state.bassEnergy = 0.18 + 0.12 * Math.sin(time * 0.003);
     }
 
-    // Légère instabilité de fréquence radio selon l'étape
     if (state.radioFilter && state.audioCtx) {
-      const wobble = 2500 + Math.sin(time * 0.0017) * 280 - state.stage * 180;
+      const wobble = 2450 + Math.sin(time * 0.0017) * 260 - state.stage * 170;
       state.radioFilter.frequency.setTargetAtTime(Math.max(1400, wobble), state.audioCtx.currentTime, 0.15);
     }
 
-    // Son distinct au déplacement de la souris (sonde radio/cristalline)
     if (state.mouseGain && state.mouseOsc && state.mouseFilter && state.audioCtx && state.stage > 0) {
       const now = state.audioCtx.currentTime;
       const proximityBoost = Math.max(0, 1 - state.nearestAnomalyDist / 0.26);
@@ -452,7 +457,7 @@
 
       if (speedNorm > 0.03 || proximityBoost > 0.25) {
         const baseFreq = 190 + (1 - state.smoothMouseY) * 240 + proximityBoost * 180;
-        const targetGain = Math.min(0.085, speedNorm * 0.045 + proximityBoost * 0.04);
+        const targetGain = Math.min(0.055, speedNorm * 0.03 + proximityBoost * 0.028);
         state.mouseOsc.frequency.setTargetAtTime(baseFreq, now, 0.08);
         state.mouseFilter.frequency.setTargetAtTime(baseFreq * 1.8, now, 0.08);
         state.mouseGain.gain.setTargetAtTime(targetGain, now, 0.09);
@@ -523,7 +528,6 @@
     triggerClickSound();
 
     if (state.stage >= 3) {
-      // Réinitialisation douce si l'utilisateur souhaite revivre les 3 étapes
       state.stage = 0;
       state.stageTransition = 0;
       whisperLayer.replaceChildren();
@@ -533,6 +537,7 @@
       stageControl.classList.remove('docked-bottom');
       vignetteVeil.style.boxShadow = 'inset 0 0 130px 45px rgba(2, 3, 5, 0.94)';
       hudState.textContent = 'SIGNAL : REPRISE DU CYCLE';
+      generateBrambles();
     } else {
       state.stage += 1;
       state.stageTransition = 0;
@@ -547,7 +552,7 @@
       stageControl.classList.add('docked-bottom');
       buildStageWhispers(1);
     } else if (state.stage === 2) {
-      hudState.textContent = 'SUBMERSION : RACINES PROFONDES // MÉMOIRE FRAGMENTÉE';
+      hudState.textContent = 'SUBMERSION : RONCES VIVANTES // MÉMOIRE FRAGMENTÉE';
       vignetteVeil.style.boxShadow = 'inset 0 0 165px 72px rgba(1, 2, 4, 0.97)';
       buildStageWhispers(2);
     } else if (state.stage === 3) {
@@ -560,97 +565,179 @@
   }
 
   /* =========================================================================
-     6. RENDU GRAPHIQUE : FUSION DES MONDES, BRUME, RACINES & ARBORESCENCE
+     6. RENDU GRAPHIQUE : BRUME, RONCES ÉPINEUSES VIVANTES & ARBORESCENCE
      ========================================================================= */
   function drawBlurredGhostImage(img, x, y, w, h, alpha, glitchShift = 0) {
     if (!img || !img.complete || img.naturalWidth === 0 || alpha <= 0.005) return;
     ctx.save();
     ctx.globalAlpha = Math.min(1, alpha);
-    ctx.filter = 'blur(1.6px) grayscale(45%) contrast(115%)';
+    ctx.filter = 'blur(2.2px) grayscale(42%) contrast(115%)';
     ctx.drawImage(img, x + glitchShift, y, w, h);
 
-    // Double exposition spectrale légère (effet souvenir / Project Zero)
-    if (Math.random() < 0.25) {
-      ctx.globalAlpha = alpha * 0.35;
-      ctx.drawImage(img, x - glitchShift * 2 - 3, y + 1, w, h);
+    if (Math.random() < 0.22) {
+      ctx.globalAlpha = alpha * 0.32;
+      ctx.drawImage(img, x - glitchShift * 2 - 5, y + 2, w, h);
     }
     ctx.restore();
   }
 
-  function drawOrganicRoot(root, growthFactor, time) {
-    const segments = 16;
-    const totalLen = root.maxLen * growthFactor;
-    if (totalLen < 2) return;
+  function drawThorn(x, y, angle, side, size, isCrimson) {
+    const thornAngle = angle + side * 1.12;
+    const hookAngle = angle + side * 1.55;
+    const tipX = x + Math.cos(thornAngle) * size;
+    const tipY = y + Math.sin(thornAngle) * size;
+    const base2X = x + Math.cos(angle) * (size * 0.45);
+    const base2Y = y + Math.sin(angle) * (size * 0.45);
+    const ctrlX = x + Math.cos(hookAngle) * (size * 0.65);
+    const ctrlY = y + Math.sin(hookAngle) * (size * 0.65);
 
-    let x = root.sx;
-    let y = root.sy;
-    let angle = root.angle;
+    ctx.fillStyle = isCrimson ? '#2b090e' : '#050507';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+    ctx.lineTo(base2X, base2Y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawLivingBramble(bramble, growthFactor, time, mx, my) {
+    const segments = 20;
+    const pulseLen = 1 + state.bassEnergy * 0.09;
+    const totalLen = bramble.maxLen * growthFactor * pulseLen;
+    if (totalLen < 4) return;
+
+    // Spasme nerveux périodique (façon créature organique vivante)
+    const spasm = Math.pow(Math.sin(time * 0.0024 + bramble.twitchPhase), 9) * 0.24;
+
+    let x = bramble.sx;
+    let y = bramble.sy;
+    let angle = bramble.angle;
+
+    const pts = [{ x, y, angle }];
 
     for (let s = 0; s < segments; s++) {
       const t = s / segments;
       const segLen = totalLen / segments;
-      const wave = Math.sin(time * 0.0011 + root.seed + s * 0.65) * 0.14;
-      angle += wave * 0.35;
 
-      const nx = x + Math.cos(angle) * segLen;
-      const ny = y + Math.sin(angle) * segLen;
+      // Ondulation serpentine + torsion + spasme
+      const slither = Math.sin(time * 0.0016 + bramble.seed + s * 0.55) * (0.14 + t * 0.14);
+      angle += slither * 0.38 + bramble.curlBias + spasm * t;
 
-      ctx.strokeStyle = s % 3 === 0 ? '#0c090b' : '#050608';
-      ctx.lineWidth = Math.max(0.6, root.thickness * (1 - t * 0.78));
+      // Attraction rampante vers le curseur quand il approche
+      const dxm = mx - x;
+      const dym = my - y;
+      const distMouse = Math.hypot(dxm, dym);
+      if (distMouse < 165 && distMouse > 8 && state.stage >= 1) {
+        const targetAngle = Math.atan2(dym, dxm);
+        const diff = Math.atan2(Math.sin(targetAngle - angle), Math.cos(targetAngle - angle));
+        angle += diff * (1 - distMouse / 165) * 0.14;
+      }
+
+      x += Math.cos(angle) * segLen;
+      y += Math.sin(angle) * segLen;
+      pts.push({ x, y, angle });
+    }
+
+    // 1) Ombre portée sinistre sur la brume
+    ctx.lineCap = 'round';
+    for (let s = 0; s < pts.length - 1; s++) {
+      const t = s / segments;
+      ctx.strokeStyle = 'rgba(14, 3, 5, 0.48)';
+      ctx.lineWidth = Math.max(1.5, (bramble.thickness + 3.2) * (1 - t * 0.72));
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(nx, ny);
+      ctx.moveTo(pts[s].x + 2, pts[s].y + 2);
+      ctx.lineTo(pts[s + 1].x + 2, pts[s + 1].y + 2);
+      ctx.stroke();
+    }
+
+    // 2) Tige principale noire + nervure interne sombre pour un contraste marquant
+    for (let s = 0; s < pts.length - 1; s++) {
+      const t = s / segments;
+      const w = Math.max(0.9, bramble.thickness * (1 - t * 0.78));
+
+      ctx.strokeStyle = '#040406';
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(pts[s].x, pts[s].y);
+      ctx.lineTo(pts[s + 1].x, pts[s + 1].y);
       ctx.stroke();
 
-      // Ramifications secondaires façon Over the Garden Wall
-      if (s > 3 && s % 3 === 0 && growthFactor > 0.35) {
-        const subAngle = angle + (s % 2 === 0 ? 0.55 : -0.55);
-        const subLen = segLen * 2.4 * (1 - t);
-        ctx.lineWidth = Math.max(0.4, root.thickness * 0.45);
+      // Nervure interne (rouge sang séché ou gris acier froid)
+      if (w > 1.4) {
+        ctx.strokeStyle = bramble.isCrimsonVein ? 'rgba(62, 16, 22, 0.75)' : 'rgba(34, 42, 48, 0.7)';
+        ctx.lineWidth = w * 0.35;
         ctx.beginPath();
-        ctx.moveTo(nx, ny);
-        ctx.lineTo(nx + Math.cos(subAngle) * subLen, ny + Math.sin(subAngle) * subLen);
+        ctx.moveTo(pts[s].x, pts[s].y);
+        ctx.lineTo(pts[s + 1].x, pts[s + 1].y);
         ctx.stroke();
       }
 
-      x = nx;
-      y = ny;
+      // 3) Épines acérées le long de la ronce
+      if (s >= 2 && s < pts.length - 1 && growthFactor > 0.22) {
+        const side = s % 2 === 0 ? 1 : -1;
+        const thornSize = (4.5 + bramble.thickness * 1.45) * (1 - t * 0.55);
+        drawThorn(pts[s].x, pts[s].y, pts[s].angle, side, thornSize, bramble.isCrimsonVein);
+      }
+
+      // 4) Vrilles crochues secondaires qui s'enroulent
+      if (s > 4 && s % 4 === 0 && growthFactor > 0.38) {
+        const side = s % 8 === 0 ? 1 : -1;
+        let tx = pts[s].x;
+        let ty = pts[s].y;
+        let ta = pts[s].angle + side * 0.65;
+        const tendrilLen = (totalLen / segments) * 1.6 * (1 - t * 0.5);
+
+        for (let k = 0; k < 5; k++) {
+          ta += side * (0.28 + Math.sin(time * 0.003 + k) * 0.08);
+          const ntx = tx + Math.cos(ta) * tendrilLen;
+          const nty = ty + Math.sin(ta) * tendrilLen;
+          ctx.strokeStyle = '#060608';
+          ctx.lineWidth = Math.max(0.7, w * (0.52 - k * 0.08));
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(ntx, nty);
+          ctx.stroke();
+
+          if (k === 2) {
+            drawThorn(ntx, nty, ta, -side, 4.2, true);
+          }
+          tx = ntx;
+          ty = nty;
+        }
+      }
     }
   }
 
   function drawFinalArborescenceTree(time) {
-    // Arbre central mélancolique reliant les versets du texte final
     const trunkBaseX = LOW_W * 0.5;
-    const trunkBaseY = LOW_H + 6;
+    const trunkBaseY = LOW_H + 10;
 
     function branch(x, y, len, angle, depth) {
-      if (depth <= 0 || len < 4) return;
+      if (depth <= 0 || len < 7) return;
       const sway = Math.sin(time * 0.0009 + depth * 1.3) * 0.04;
       const nx = x + Math.cos(angle + sway) * len;
       const ny = y + Math.sin(angle + sway) * len;
 
-      ctx.strokeStyle = depth > 4 ? '#08090c' : 'rgba(26, 33, 38, 0.92)';
-      ctx.lineWidth = depth * 0.85;
+      ctx.strokeStyle = depth > 4 ? '#07080b' : 'rgba(28, 36, 42, 0.92)';
+      ctx.lineWidth = depth * 1.45;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(nx, ny);
       ctx.stroke();
 
-      // Lueur fragile sur les extrémités reliées au texte
       if (depth <= 2) {
-        ctx.fillStyle = `rgba(175, 192, 198, ${0.18 + state.bassEnergy * 0.35})`;
-        ctx.fillRect(nx - 1, ny - 1, 2, 2);
+        ctx.fillStyle = `rgba(182, 198, 204, ${0.22 + state.bassEnergy * 0.35})`;
+        ctx.fillRect(nx - 1.5, ny - 1.5, 3, 3);
       }
 
       branch(nx, ny, len * 0.76, angle - 0.38, depth - 1);
       branch(nx, ny, len * 0.76, angle + 0.36, depth - 1);
     }
 
-    branch(trunkBaseX, trunkBaseY, 44 + state.bassEnergy * 4, -Math.PI / 2, 7);
+    branch(trunkBaseX, trunkBaseY, 88 + state.bassEnergy * 8, -Math.PI / 2, 7);
 
-    // Filaments reliant les 5 nœuds du texte personnel au tronc
-    ctx.strokeStyle = 'rgba(140, 155, 162, 0.16)';
-    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = 'rgba(145, 162, 170, 0.18)';
+    ctx.lineWidth = 1.1;
     for (const node of FINAL_VERSE_NODES) {
       const tx = ((node.x + 14) / 100) * LOW_W;
       const ty = ((node.y + 6) / 100) * LOW_H;
@@ -661,32 +748,33 @@
     }
   }
 
-  function applyPixelDitherAndStatic(time) {
+  function applyPixelDitherAndStatic() {
     const imgData = ctx.getImageData(0, 0, LOW_W, LOW_H);
     const data = imgData.data;
+    let noisePtr = (Math.random() * 65535) | 0;
 
     for (let y = 0; y < LOW_H; y++) {
-      // Léger décrochage horizontal VHS/PS2 occasionnel
-      const scanGlitch = Math.random() < 0.015 ? (Math.random() < 0.5 ? -4 : 4) : 0;
+      const scanGlitch = Math.random() < 0.012 ? (Math.random() < 0.5 ? -6 : 6) : 0;
+      const rowOffset = y * LOW_W;
+      const bayerRow = BAYER_4X4[y & 3];
 
       for (let x = 0; x < LOW_W; x++) {
-        const idx = (y * LOW_W + x) * 4;
-        const bayer = (BAYER_4X4[y & 3][x & 3] - 7.5) * 2.2;
-        const grain = (Math.random() - 0.5) * 18;
+        const idx = (rowOffset + x) * 4;
+        const bayer = (bayerRow[x & 3] - 7.5) * 1.65;
+        const grain = NOISE_LUT[noisePtr++ & 65535];
 
         let r = data[idx] + bayer + grain;
         let g = data[idx + 1] + bayer + grain;
-        let b = data[idx + 2] + bayer + grain + 3; // teinte froide glaciale
+        let b = data[idx + 2] + bayer + grain + 2.5;
 
         if (scanGlitch !== 0 && x + scanGlitch >= 0 && x + scanGlitch < LOW_W) {
-          const gIdx = (y * LOW_W + (x + scanGlitch)) * 4;
+          const gIdx = (rowOffset + x + scanGlitch) * 4;
           r = data[gIdx];
         }
 
-        // Quantification couleur type console ancienne
-        data[idx]     = Math.max(0, Math.min(255, (r >> 3) << 3));
-        data[idx + 1] = Math.max(0, Math.min(255, (g >> 3) << 3));
-        data[idx + 2] = Math.max(0, Math.min(255, (b >> 3) << 3));
+        data[idx]     = r < 0 ? 0 : r > 255 ? 255 : (r >> 2) << 2;
+        data[idx + 1] = g < 0 ? 0 : g > 255 ? 255 : (g >> 2) << 2;
+        data[idx + 2] = b < 0 ? 0 : b > 255 ? 255 : (b >> 2) << 2;
       }
     }
 
@@ -701,55 +789,49 @@
 
     updateAudioModulation(time);
 
-    // Fond nocturne de cendre froide
     ctx.fillStyle = '#080b0e';
     ctx.fillRect(0, 0, LOW_W, LOW_H);
 
     const mx = state.smoothMouseX * LOW_W;
     const my = state.smoothMouseY * LOW_H;
-
-    // 1) FUSION DES MONDES EN ARRIÈRE-PLAN BRUMEUX SELON L'ÉTAPE
     const pulse = 0.04 + state.bassEnergy * 0.08;
 
+    // 1) FUSION DES MONDES DANS LA BRUME
     if (state.stage === 0) {
-      // Avant le 1er clic : silhouette à peine perceptible dans l'obscurité
-      drawBlurredGhostImage(state.images.silentCart, 0, 0, LOW_W, LOW_H, 0.11);
-      drawBlurredGhostImage(state.images.womanFountain, LOW_W * 0.48, LOW_H * 0.08, LOW_W * 0.45, LOW_H * 0.85, 0.07);
+      drawBlurredGhostImage(state.images.silentCart, 0, 0, LOW_W, LOW_H, 0.12);
+      drawBlurredGhostImage(state.images.womanFountain, LOW_W * 0.48, LOW_H * 0.08, LOW_W * 0.45, LOW_H * 0.85, 0.08);
     } else if (state.stage === 1) {
-      // Étape 1 : Silent Hill + Mr. Robot + Finn & Jake sous la pluie + aperçu lointain de la femme
-      drawBlurredGhostImage(state.images.silentCart, -10, 0, LOW_W * 0.62, LOW_H, 0.22);
-      drawBlurredGhostImage(state.images.eliot, LOW_W * 0.38, -8, LOW_W * 0.65, LOW_H * 1.05, 0.20);
-      drawBlurredGhostImage(state.images.finnRain, LOW_W * 0.12, LOW_H * 0.1, LOW_W * 0.76, LOW_H * 0.9, 0.16);
+      drawBlurredGhostImage(state.images.silentCart, -18, 0, LOW_W * 0.62, LOW_H, 0.23);
+      drawBlurredGhostImage(state.images.eliot, LOW_W * 0.38, -14, LOW_W * 0.65, LOW_H * 1.05, 0.21);
+      drawBlurredGhostImage(state.images.finnRain, LOW_W * 0.12, LOW_H * 0.1, LOW_W * 0.76, LOW_H * 0.9, 0.17);
       drawBlurredGhostImage(
         state.images.womanFountain,
-        LOW_W * 0.52 + Math.sin(time * 0.0007) * 6,
+        LOW_W * 0.52 + Math.sin(time * 0.0007) * 12,
         LOW_H * 0.06,
         LOW_W * 0.42,
         LOW_H * 0.88,
-        0.16 + pulse
+        0.18 + pulse
       );
     } else if (state.stage === 2) {
-      // Étape 2 : Hannibal + Life is Strange + Greg noyé + Project Zero 2 (la femme se rapproche dans le flou)
-      drawBlurredGhostImage(state.images.will, -8, -6, LOW_W * 0.58, LOW_H * 1.08, 0.24);
-      drawBlurredGhostImage(state.images.lifeStrange, LOW_W * 0.34, 0, LOW_W * 0.68, LOW_H, 0.22);
-      drawBlurredGhostImage(state.images.gregRoots, 0, LOW_H * 0.08, LOW_W * 0.55, LOW_H * 0.92, 0.26);
+      drawBlurredGhostImage(state.images.will, -14, -10, LOW_W * 0.58, LOW_H * 1.08, 0.25);
+      drawBlurredGhostImage(state.images.lifeStrange, LOW_W * 0.34, 0, LOW_W * 0.68, LOW_H, 0.23);
+      drawBlurredGhostImage(state.images.gregRoots, 0, LOW_H * 0.08, LOW_W * 0.55, LOW_H * 0.92, 0.27);
       drawBlurredGhostImage(
         state.images.womanForest,
-        LOW_W * 0.44 + Math.cos(time * 0.0009) * 5,
+        LOW_W * 0.44 + Math.cos(time * 0.0009) * 10,
         LOW_H * 0.04,
         LOW_W * 0.48,
         LOW_H * 0.92,
-        0.24 + pulse
+        0.25 + pulse
       );
-      drawBlurredGhostImage(state.images.womanFountain, LOW_W * 0.28, LOW_H * 0.12, LOW_W * 0.44, LOW_H * 0.82, 0.14);
+      drawBlurredGhostImage(state.images.womanFountain, LOW_W * 0.28, LOW_H * 0.12, LOW_W * 0.44, LOW_H * 0.82, 0.15);
     } else if (state.stage === 3) {
-      // Étape 3 : Fusion totale engloutie dans l'ombre derrière l'arborescence
-      drawBlurredGhostImage(state.images.womanFountain, LOW_W * 0.08, 0, LOW_W * 0.42, LOW_H, 0.14);
-      drawBlurredGhostImage(state.images.womanForest, LOW_W * 0.52, 0, LOW_W * 0.42, LOW_H, 0.14);
-      drawBlurredGhostImage(state.images.gregRoots, LOW_W * 0.22, LOW_H * 0.1, LOW_W * 0.56, LOW_H * 0.85, 0.15);
+      drawBlurredGhostImage(state.images.womanFountain, LOW_W * 0.08, 0, LOW_W * 0.42, LOW_H, 0.15);
+      drawBlurredGhostImage(state.images.womanForest, LOW_W * 0.52, 0, LOW_W * 0.42, LOW_H, 0.15);
+      drawBlurredGhostImage(state.images.gregRoots, LOW_W * 0.22, LOW_H * 0.1, LOW_W * 0.56, LOW_H * 0.85, 0.16);
     }
 
-    // 2) RÉVÉLATION PAR LE HALO DE LA SOURIS (EXPLORATION DES ANOMALIES)
+    // 2) RÉVÉLATION PAR LE HALO DE LA SOURIS
     let minAnomalyDist = 1;
     for (const anom of state.anomalies) {
       const dist = Math.hypot(state.smoothMouseX - anom.nx, state.smoothMouseY - anom.ny);
@@ -761,12 +843,12 @@
       if (anom.visibility > 0.04) {
         drawBlurredGhostImage(
           state.images[anom.imgKey],
-          anom.nx * LOW_W - 46,
-          anom.ny * LOW_H - 36,
-          92,
-          72,
-          anom.visibility * 0.55,
-          Math.sin(time * 0.02) * 1.5
+          anom.nx * LOW_W - 92,
+          anom.ny * LOW_H - 72,
+          184,
+          144,
+          anom.visibility * 0.58,
+          Math.sin(time * 0.02) * 3
         );
       }
 
@@ -778,14 +860,14 @@
     }
     state.nearestAnomalyDist = minAnomalyDist;
 
-    // 3) BRUME VOLUMÉTRIQUE DENSE SUR TOUT L'ÉCRAN
+    // 3) BRUME VOLUMÉTRIQUE DENSE
     for (const cloud of state.fogClouds) {
       cloud.x += cloud.vx;
       cloud.y += cloud.vy;
       if (cloud.x < -cloud.r) cloud.x = LOW_W + cloud.r;
       if (cloud.x > LOW_W + cloud.r) cloud.x = -cloud.r;
 
-      const grad = ctx.createRadialGradient(cloud.x, cloud.y, 4, cloud.x, cloud.y, cloud.r);
+      const grad = ctx.createRadialGradient(cloud.x, cloud.y, 8, cloud.x, cloud.y, cloud.r);
       grad.addColorStop(0, `rgba(42, 52, 58, ${cloud.alpha})`);
       grad.addColorStop(1, 'rgba(8, 11, 14, 0)');
       ctx.fillStyle = grad;
@@ -794,30 +876,30 @@
       ctx.fill();
     }
 
-    // Halo de perception instable autour du curseur (perce légèrement la brume)
-    const lantern = ctx.createRadialGradient(mx, my, 2, mx, my, 58 + state.bassEnergy * 16);
-    lantern.addColorStop(0, 'rgba(165, 185, 192, 0.15)');
+    // Halo de perception autour du curseur
+    const lantern = ctx.createRadialGradient(mx, my, 4, mx, my, 120 + state.bassEnergy * 30);
+    lantern.addColorStop(0, 'rgba(170, 190, 196, 0.15)');
     lantern.addColorStop(0.55, 'rgba(70, 86, 94, 0.06)');
     lantern.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = lantern;
     ctx.beginPath();
-    ctx.arc(mx, my, 74, 0, Math.PI * 2);
+    ctx.arc(mx, my, 150, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4) PÉTALES FANÉS (ÉCHO SILENT HILL FOUNTAIN) & PLUIE FINE
+    // 4) PÉTALES FANÉS & PLUIE FINE
     if (state.stage >= 1) {
-      ctx.fillStyle = 'rgba(116, 34, 44, 0.55)';
+      ctx.fillStyle = 'rgba(122, 34, 44, 0.58)';
       for (const p of state.petals) {
         p.x += p.vx;
         p.y += p.vy;
-        if (p.y > LOW_H) { p.y = -4; p.x = Math.random() * LOW_W; }
+        if (p.y > LOW_H) { p.y = -6; p.x = Math.random() * LOW_W; }
         if (p.x < 0) p.x = LOW_W;
         ctx.fillRect(p.x, p.y, p.size, p.size * 0.7);
       }
     }
 
     ctx.strokeStyle = 'rgba(155, 172, 180, 0.24)';
-    ctx.lineWidth = 0.6;
+    ctx.lineWidth = 0.95;
     for (const drop of state.rainDrops) {
       drop.x += drop.drift;
       drop.y += drop.speed;
@@ -831,11 +913,11 @@
       ctx.stroke();
     }
 
-    // 5) RACINES PROFONDES QUI SUBMERGENT PROGRESSIVEMENT L'ÉCRAN
-    const targetGrowth = [0.16, 0.44, 0.78, 1.05][state.stage];
-    const currentGrowth = targetGrowth * (0.4 + 0.6 * state.stageTransition);
-    for (const root of state.roots) {
-      drawOrganicRoot(root, currentGrowth, time);
+    // 5) RONCES VIVANTES ÉPINEUSES QUI SUBMERGENT L'ÉCRAN
+    const targetGrowth = [0.22, 0.52, 0.88, 1.15][state.stage];
+    const currentGrowth = targetGrowth * (0.45 + 0.55 * state.stageTransition);
+    for (const bramble of state.brambles) {
+      drawLivingBramble(bramble, currentGrowth, time, mx, my);
     }
 
     // 6) ARBORESCENCE FINALE AU CLIC 3
@@ -843,8 +925,8 @@
       drawFinalArborescenceTree(time);
     }
 
-    // 7) TRAMAGE PIXEL & GRÉSILLEMENT ANCIEN JEU D'HORREUR
-    applyPixelDitherAndStatic(time);
+    // 7) TRAMAGE FIN & GRÉSILLEMENT
+    applyPixelDitherAndStatic();
   }
 
   /* =========================================================================
