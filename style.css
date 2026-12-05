@@ -1,8 +1,7 @@
 :root {
-  --void-bg: #060304;
-  --ash-pale: #9da6aa;
-  --crimson-shadow: #4a1219;
-  --crimson-whisper: rgba(112, 26, 36, 0.32);
+  --void-bg: #050203;
+  --ash-pale: #a8aeb2;
+  --crimson-deep: #5e1722;
 }
 
 *, *::before, *::after {
@@ -23,18 +22,25 @@ html, body {
   cursor: crosshair;
 }
 
-#world-canvas {
+#gl-canvas,
+#fx-canvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 1;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  will-change: transform;
 }
 
-/* Lignes cathodiques légères sans coût GPU lourd */
+#gl-canvas {
+  z-index: 1;
+}
+
+#fx-canvas {
+  z-index: 2;
+  pointer-events: none;
+}
+
 #crt-scanlines {
   position: fixed;
   inset: 0;
@@ -47,10 +53,9 @@ html, body {
     transparent 1px,
     transparent 3px
   );
-  opacity: 0.85;
+  opacity: 0.78;
 }
 
-/* Ombre périphérique très sombre teintée d'un soupçon de rouge enfoui */
 #vignette-veil {
   position: fixed;
   inset: 0;
@@ -58,11 +63,10 @@ html, body {
   pointer-events: none;
   background: radial-gradient(
     ellipse at 50% 50%,
-    transparent 36%,
-    rgba(22, 5, 8, 0.34) 74%,
+    transparent 38%,
+    rgba(24, 4, 8, 0.34) 76%,
     rgba(3, 1, 2, 0.94) 100%
   );
-  transition: opacity 2s ease;
 }
 
 #whisper-layer {
@@ -75,21 +79,31 @@ html, body {
 .memory-whisper {
   position: absolute;
   transform: translate(-50%, -50%);
-  max-width: 265px;
-  padding: 7px 11px;
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
+  max-width: 280px;
+  padding: 8px 12px;
+  font-size: 0.73rem;
+  letter-spacing: 0.06em;
   line-height: 1.5;
-  color: rgba(206, 208, 210, 0.82);
-  background: rgba(8, 4, 5, 0.72);
-  border-left: 1px solid rgba(122, 34, 44, 0.55);
+  color: rgba(220, 222, 224, 0.88);
+  background: rgba(7, 3, 4, 0.76);
+  border-left: 2px solid rgba(134, 34, 48, 0.65);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.88);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
   opacity: 0;
-  transition: opacity 0.8s ease;
+  transition: opacity 0.65s ease;
+}
+
+.memory-whisper .whisper-tag {
+  display: block;
+  font-size: 0.54rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(178, 108, 118, 0.72);
+  margin-bottom: 4px;
 }
 
 .memory-whisper.revealed {
-  opacity: 0.9;
+  opacity: 0.94;
 }
 
 #stage-control {
@@ -98,7 +112,7 @@ html, body {
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 50;
-  transition: top 1.5s ease, transform 1.5s ease;
+  transition: top 1.4s ease, transform 1.4s ease;
 }
 
 #stage-control.docked-bottom {
@@ -112,18 +126,18 @@ html, body {
   align-items: center;
   gap: 5px;
   padding: 12px 24px;
-  background: rgba(9, 5, 6, 0.82);
-  border: 1px solid rgba(132, 92, 96, 0.32);
-  color: #bfc5c7;
+  background: rgba(8, 4, 5, 0.82);
+  border: 1px solid rgba(140, 86, 94, 0.36);
+  color: #c8cdd0;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 0 26px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(74, 18, 25, 0.16);
-  transition: border-color 0.45s ease, background 0.45s ease, transform 0.2s ease;
+  box-shadow: 0 0 28px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(82, 18, 28, 0.22);
+  transition: border-color 0.4s ease, background 0.4s ease, transform 0.2s ease;
 }
 
 #advance-btn:hover {
-  border-color: rgba(168, 72, 82, 0.62);
-  background: rgba(16, 8, 10, 0.9);
+  border-color: rgba(182, 68, 82, 0.72);
+  background: rgba(16, 7, 9, 0.9);
 }
 
 #advance-btn:active {
@@ -131,16 +145,16 @@ html, body {
 }
 
 .btn-step {
-  font-size: 0.6rem;
+  font-size: 0.59rem;
   letter-spacing: 0.24em;
-  color: rgba(165, 138, 140, 0.62);
+  color: rgba(176, 134, 140, 0.68);
 }
 
 .btn-title {
   font-size: 0.82rem;
   letter-spacing: 0.17em;
   text-transform: uppercase;
-  text-shadow: 1px 0 rgba(105, 22, 32, 0.65), -1px 0 rgba(70, 92, 100, 0.45);
+  text-shadow: 1px 0 rgba(124, 24, 38, 0.72), -1px 0 rgba(76, 102, 112, 0.52);
 }
 
 #final-arborescence {
@@ -174,17 +188,17 @@ html, body {
 .branch-verse {
   position: absolute;
   max-width: 345px;
-  padding: 9px 13px;
+  padding: 10px 14px;
   font-size: clamp(0.75rem, 1.12vw, 0.92rem);
   line-height: 1.58;
   letter-spacing: 0.045em;
-  color: #cfd3d5;
-  background: rgba(8, 4, 5, 0.74);
-  border-left: 2px solid rgba(114, 34, 44, 0.52);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.88);
+  color: #d4d8da;
+  background: rgba(7, 3, 4, 0.76);
+  border-left: 2px solid rgba(126, 36, 48, 0.58);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.9);
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 1.8s ease, transform 1.8s ease, border-color 0.4s ease, color 0.4s ease;
+  transition: opacity 1.7s ease, transform 1.7s ease, border-color 0.35s ease, color 0.35s ease, background 0.35s ease;
 }
 
 .branch-verse.bloomed {
@@ -193,9 +207,9 @@ html, body {
 }
 
 .branch-verse:hover {
-  color: #eceeef;
-  border-left-color: rgba(162, 48, 60, 0.85);
-  background: rgba(14, 7, 9, 0.88);
+  color: #f4f6f7;
+  border-left-color: rgba(188, 54, 70, 0.92);
+  background: rgba(15, 6, 8, 0.9);
 }
 
 .branch-verse .node-tag {
@@ -203,7 +217,7 @@ html, body {
   font-size: 0.56rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(164, 118, 122, 0.62);
+  color: rgba(176, 118, 126, 0.68);
   margin-bottom: 4px;
 }
 
@@ -217,7 +231,7 @@ html, body {
   justify-content: space-between;
   font-size: 0.58rem;
   letter-spacing: 0.14em;
-  color: rgba(154, 146, 148, 0.42);
+  color: rgba(162, 150, 154, 0.46);
   pointer-events: none;
 }
 
