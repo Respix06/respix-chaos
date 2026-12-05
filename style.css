@@ -1,7 +1,7 @@
 :root {
-  --void-bg: #050203;
-  --ash-pale: #a8aeb2;
-  --crimson-deep: #5e1722;
+  --void: #050203;
+  --mist-ink: #c6cbcf;
+  --muted-crimson: rgba(122, 28, 42, 0.55);
 }
 
 *, *::before, *::after {
@@ -14,9 +14,9 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--void-bg);
-  color: var(--ash-pale);
-  font-family: "Courier New", Courier, Georgia, serif;
+  background: var(--void);
+  color: var(--mist-ink);
+  font-family: Georgia, "Times New Roman", serif;
   user-select: none;
   -webkit-user-select: none;
   cursor: crosshair;
@@ -41,123 +41,131 @@ html, body {
   pointer-events: none;
 }
 
-#crt-scanlines {
+/* Voile cathodique discret + ombre rougeâtre très basse en périphérie */
+#crt-veil {
   position: fixed;
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.28) 0px,
-    rgba(0, 0, 0, 0.28) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  opacity: 0.78;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.24) 0px,
+      rgba(0, 0, 0, 0.24) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(
+      ellipse at 50% 48%,
+      transparent 38%,
+      rgba(22, 4, 8, 0.34) 78%,
+      rgba(3, 1, 2, 0.94) 100%
+    );
 }
 
-#vignette-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 11;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    transparent 38%,
-    rgba(24, 4, 8, 0.34) 76%,
-    rgba(3, 1, 2, 0.94) 100%
-  );
-}
-
-#whisper-layer {
+/* Échos discrets de tes propres mots dans la brume (étapes 1 & 2) */
+#echo-layer {
   position: fixed;
   inset: 0;
   z-index: 20;
   pointer-events: none;
 }
 
-.memory-whisper {
+.mist-echo {
   position: absolute;
   transform: translate(-50%, -50%);
-  max-width: 280px;
-  padding: 8px 12px;
-  font-size: 0.73rem;
-  letter-spacing: 0.06em;
+  max-width: 260px;
+  text-align: center;
+  font-size: clamp(0.76rem, 1.05vw, 0.9rem);
+  font-style: italic;
+  letter-spacing: 0.08em;
   line-height: 1.5;
-  color: rgba(220, 222, 224, 0.88);
-  background: rgba(7, 3, 4, 0.76);
-  border-left: 2px solid rgba(134, 34, 48, 0.65);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.88);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+  color: rgba(212, 216, 220, 0.78);
+  text-shadow:
+    0 0 14px rgba(0, 0, 0, 0.98),
+    0 0 24px rgba(58, 12, 20, 0.65);
   opacity: 0;
-  transition: opacity 0.65s ease;
+  filter: blur(3px);
+  transition: opacity 0.95s ease, filter 0.95s ease;
 }
 
-.memory-whisper .whisper-tag {
-  display: block;
-  font-size: 0.54rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(178, 108, 118, 0.72);
-  margin-bottom: 4px;
+.mist-echo.visible {
+  opacity: 0.86;
+  filter: blur(0.35px);
 }
 
-.memory-whisper.revealed {
-  opacity: 0.94;
-}
-
-#stage-control {
+/* Déclencheur minimaliste centré puis posé en bas */
+#trigger-wrap {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 50;
-  transition: top 1.4s ease, transform 1.4s ease;
+  transition: top 1.6s cubic-bezier(0.22, 1, 0.36, 1), transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#stage-control.docked-bottom {
-  top: calc(100% - 76px);
-  transform: translate(-50%, 0);
+#trigger-wrap.docked {
+  top: calc(100% - 46px);
+  transform: translate(-50%, -50%);
 }
 
-#advance-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 12px 24px;
-  background: rgba(8, 4, 5, 0.82);
-  border: 1px solid rgba(140, 86, 94, 0.36);
-  color: #c8cdd0;
-  font-family: inherit;
+#stage-trigger {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid rgba(154, 140, 144, 0.28);
+  background: rgba(8, 4, 5, 0.56);
+  color: rgba(214, 216, 218, 0.82);
+  font-family: "Courier New", Courier, monospace;
   cursor: pointer;
-  box-shadow: 0 0 28px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(82, 18, 28, 0.22);
-  transition: border-color 0.4s ease, background 0.4s ease, transform 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 32px rgba(0, 0, 0, 0.88),
+    inset 0 0 18px rgba(78, 16, 26, 0.22);
+  transition: border-color 0.5s ease, background 0.5s ease, transform 0.3s ease;
 }
 
-#advance-btn:hover {
-  border-color: rgba(182, 68, 82, 0.72);
-  background: rgba(16, 7, 9, 0.9);
+#stage-trigger:hover {
+  border-color: rgba(176, 66, 82, 0.68);
+  background: rgba(16, 7, 9, 0.78);
+  transform: scale(1.05);
 }
 
-#advance-btn:active {
-  transform: scale(0.98);
+#stage-trigger:active {
+  transform: scale(0.95);
 }
 
-.btn-step {
-  font-size: 0.59rem;
-  letter-spacing: 0.24em;
-  color: rgba(176, 134, 140, 0.68);
+.trigger-ring {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 38, 50, 0.24);
+  animation: slow-pulse 4.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
-.btn-title {
-  font-size: 0.82rem;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-  text-shadow: 1px 0 rgba(124, 24, 38, 0.72), -1px 0 rgba(76, 102, 112, 0.52);
+.trigger-mark {
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 10px rgba(130, 32, 46, 0.6);
 }
 
-#final-arborescence {
+@keyframes slow-pulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.65;
+  }
+}
+
+/* Arborescence finale du 3e clic */
+#arborescence-overlay {
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -167,83 +175,74 @@ html, body {
   justify-content: center;
   padding: 24px;
   opacity: 0;
-  transition: opacity 2.2s ease;
+  transition: opacity 2.4s ease;
 }
 
-#final-arborescence.visible {
+#arborescence-overlay.visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-#final-arborescence.hidden {
+#arborescence-overlay.hidden {
   display: none;
 }
 
-#tree-text-container {
+#verse-field {
   position: relative;
-  width: min(920px, 94vw);
-  height: min(74vh, 640px);
+  width: min(940px, 94vw);
+  height: min(76vh, 650px);
 }
 
-.branch-verse {
+.tree-verse {
   position: absolute;
-  max-width: 345px;
+  max-width: 340px;
   padding: 10px 14px;
-  font-size: clamp(0.75rem, 1.12vw, 0.92rem);
-  line-height: 1.58;
-  letter-spacing: 0.045em;
-  color: #d4d8da;
-  background: rgba(7, 3, 4, 0.76);
-  border-left: 2px solid rgba(126, 36, 48, 0.58);
-  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.9);
+  font-size: clamp(0.84rem, 1.2vw, 1.02rem);
+  font-style: italic;
+  line-height: 1.62;
+  letter-spacing: 0.03em;
+  color: rgba(218, 220, 222, 0.88);
+  background: linear-gradient(
+    90deg,
+    rgba(10, 4, 6, 0.72) 0%,
+    rgba(6, 3, 4, 0.42) 100%
+  );
+  border-left: 1px solid var(--muted-crimson);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96);
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 1.7s ease, transform 1.7s ease, border-color 0.35s ease, color 0.35s ease, background 0.35s ease;
+  transform: translateY(12px);
+  transition:
+    opacity 2.1s ease,
+    transform 2.1s ease,
+    color 0.45s ease,
+    border-color 0.45s ease,
+    background 0.45s ease;
 }
 
-.branch-verse.bloomed {
+.tree-verse.bloomed {
   opacity: 0.94;
   transform: translateY(0);
 }
 
-.branch-verse:hover {
-  color: #f4f6f7;
-  border-left-color: rgba(188, 54, 70, 0.92);
-  background: rgba(15, 6, 8, 0.9);
-}
-
-.branch-verse .node-tag {
-  display: block;
-  font-size: 0.56rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(176, 118, 126, 0.68);
-  margin-bottom: 4px;
-}
-
-#subtle-hud {
-  position: fixed;
-  bottom: 10px;
-  left: 14px;
-  right: 14px;
-  z-index: 40;
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.58rem;
-  letter-spacing: 0.14em;
-  color: rgba(162, 150, 154, 0.46);
-  pointer-events: none;
+.tree-verse:hover {
+  color: #f3f4f5;
+  border-left-color: rgba(186, 56, 74, 0.92);
+  background: linear-gradient(
+    90deg,
+    rgba(18, 6, 9, 0.86) 0%,
+    rgba(10, 4, 6, 0.56) 100%
+  );
 }
 
 @media (max-width: 720px) {
-  #tree-text-container {
+  #verse-field {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     height: auto;
   }
-  .branch-verse {
+  .tree-verse {
     position: static;
     max-width: 100%;
   }
